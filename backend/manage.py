@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 """Django's command-line utility for administrative tasks."""
+from pathlib import Path
 import os
 import sys
 
@@ -20,3 +21,19 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+def _muat_dotenv():
+    env_path = Path(__file__).resolve().parent / ".env"
+    if not env_path.exists():
+        env_path = Path(__file__).resolve().parent.parent / ".env"
+    if env_path.exists():
+        for baris in env_path.read_text(encoding="utf-8").splitlines():
+            baris = baris.strip()
+            if not baris or baris.startswith("#") or "=" not in baris:
+                continue
+            kunci, nilai = baris.split("=", 1)
+            kunci = kunci.strip()
+            nilai = nilai.strip().strip('"').strip("'")
+            os.environ.setdefault(kunci, nilai)
+
+_muat_dotenv()

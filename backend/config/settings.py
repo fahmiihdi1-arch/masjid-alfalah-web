@@ -25,6 +25,8 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_THROTTLE_RATES": {"pesan": "5/hour"},
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 10,
 }
 
 SIMPLE_JWT = {
@@ -41,7 +43,13 @@ SPECTACULAR_SETTINGS = {
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-
+env_file = BASE_DIR / ".env"
+if env_file.exists():
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
@@ -71,6 +79,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -180,3 +189,32 @@ if USE_S3:  # gambar unggahan disimpan di object storage, bukan di disk server
     AWS_QUERYSTRING_AUTH = False
     AWS_DEFAULT_ACL = None
     AWS_S3_FILE_OVERWRITE = False
+
+# === Konfigurasi API WhatsApp ===
+WHATSAPP_NOMOR = os.getenv("WHATSAPP_NOMOR", "6281234567890")
+WHATSAPP_LABEL = os.getenv("WHATSAPP_LABEL", "Sekretariat & Layanan Jamaah Masjid")
+WHATSAPP_PESAN_AWAL = os.getenv(
+    "WHATSAPP_PESAN_AWAL",
+    "Assalamu'alaikum warahmatullahi wabarakatuh, saya ingin bertanya terkait kegiatan/layanan masjid.",
+)
+
+# === Konfigurasi API Jadwal Shalat ===
+MASJID_LOKASI_NAMA = os.getenv("MASJID_LOKASI_NAMA", "Surakarta")
+MASJID_LINTANG = float(os.getenv("MASJID_LINTANG", "-7.5755"))
+MASJID_BUJUR = float(os.getenv("MASJID_BUJUR", "110.8243"))
+MASJID_ZONA_WAKTU = int(os.getenv("MASJID_ZONA_WAKTU", "7"))
+JADWAL_SHALAT_API_URL = os.getenv("JADWAL_SHALAT_API_URL", "")
+JADWAL_SHALAT_API_KEY = os.getenv("JADWAL_SHALAT_API_KEY", "")
+
+# === Konfigurasi API KHGT Muhammadiyah ===
+KHGT_API_URL = os.getenv("KHGT_API_URL", "")
+KHGT_API_KEY = os.getenv("KHGT_API_KEY", "")
+KHGT_STANDAR_LABEL = os.getenv(
+    "KHGT_STANDAR_LABEL",
+    "KHGT - Majelis Tarjih & Tajdid PP Muhammadiyah",
+)
+
+# === Konfigurasi API ChatHPT ===
+CHATHPT_API_URL = os.getenv("CHATHPT_API_URL", "")
+CHATHPT_API_KEY = os.getenv("CHATHPT_API_KEY", "")
+CHATHPT_TIMEOUT_DETIK = int(os.getenv("CHATHPT_TIMEOUT_DETIK", "15"))
