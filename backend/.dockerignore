@@ -1,0 +1,26 @@
+# Virtual environment & cache Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+
+# Lingkungan lokal & database lokal
+.env
+.env.*
+!.env.example
+db.sqlite3
+db.sqlite3-journal
+
+# Media & static hasil lokal (di produksi memakai volume Docker)
+media/
+staticfiles/
+
+# Git & berkas editor
+.git/
+.gitignore
+.vscode/
+.idea/
+*.log
