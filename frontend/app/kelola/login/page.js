@@ -21,8 +21,9 @@ export default function LoginKelolaPage() {
       await loginPengurus(username, password);
       router.push("/kelola");
       router.refresh();
-    } catch {
-      setGalat("Username atau password tidak valid, atau server API belum dapat dihubungi.");
+    } catch (err) {
+      console.error("Error login:", err);
+      setGalat(err?.message || "Username atau password tidak valid, atau server API belum dapat dihubungi.");
     } finally {
       setMemuat(false);
     }
