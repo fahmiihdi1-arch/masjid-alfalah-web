@@ -1,8 +1,12 @@
 from django.conf import settings
 from rest_framework import serializers
 
-from .models import Agenda, Berita, Layanan, PesanMasuk, Pengurus, Profil, TautanTerkait
-
+from .models import (
+    Agenda, Berita, Layanan, PesanMasuk, Pengurus,
+    Profil, TautanTerkait,
+    ProfilMasjid, BeritaSupabase, AgendaSupabase,
+    ProgramSupabase, PesanJamaahSupabase,
+)
 
 class GambarAbsolutField(serializers.ImageField):
     """Mengembalikan URL gambar absolut yang bisa langsung dipakai frontend."""
@@ -87,15 +91,18 @@ class BeritaKelolaSerializer(serializers.ModelSerializer):
     def validate_judul(self, nilai):
         nilai = nilai.strip()
         if len(nilai) < 5:
-            raise serializers.ValidationError("Judul minimal 5 karakter.")
+            raise serializers.ValidationError("Judul minimal 1 karakter.")
         return nilai
-
 
 class AgendaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Agenda
         fields = ["id", "nama_kegiatan", "waktu_mulai", "tempat", "keterangan"]
 
+class ProgramSupabaseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProgramSupabase
+        fields = "__all__"
 
 class TautanSerializer(serializers.ModelSerializer):
     class Meta:
@@ -125,3 +132,50 @@ class PesanKelolaSerializer(serializers.ModelSerializer):
         model = PesanMasuk
         fields = ["id", "nama", "email", "subjek", "pesan", "waktu_kirim", "sudah_dibaca"]
         read_only_fields = fields
+
+
+# ==========================================
+# SERIALIZER DATABASE SUPABASE
+# ==========================================
+
+class ProfilMasjidSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProfilMasjid
+        fields = "__all__"
+
+
+class BeritaSupabaseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BeritaSupabase
+        fields = "__all__"
+
+
+class AgendaSupabaseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AgendaSupabase
+        fields = "__all__"
+
+
+
+class PesanJamaahSupabaseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PesanJamaahSupabase
+        fields = [
+            "id",
+            "nama",
+            "email",
+            "nomor_telepon",
+            "subjek",
+            "pesan",
+            "status",
+            "balasan",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = [
+            "id",
+            "status",
+            "balasan",
+            "created_at",
+            "updated_at",
+        ]

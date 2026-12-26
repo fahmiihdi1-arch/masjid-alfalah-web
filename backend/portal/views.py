@@ -9,7 +9,12 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from .models import Agenda, Berita, Layanan, PesanMasuk, Pengurus, Profil, TautanTerkait
+from .models import (
+    Agenda, Berita, Layanan, PesanMasuk,
+    Pengurus, Profil, TautanTerkait,
+    ProfilMasjid, BeritaSupabase, AgendaSupabase,
+    ProgramSupabase, PesanJamaahSupabase,
+)
 from .permissions import IsStaffUser
 from .serializers import (
     AgendaSerializer,
@@ -22,6 +27,11 @@ from .serializers import (
     PesanSerializer,
     ProfilSerializer,
     TautanSerializer,
+    ProfilMasjidSerializer,
+    BeritaSupabaseSerializer,
+    AgendaSupabaseSerializer,
+    ProgramSupabaseSerializer,
+    PesanJamaahSupabaseSerializer,
 )
 from .throttles import PesanThrottle
 
@@ -95,7 +105,7 @@ class PesanViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     serializer_class = PesanSerializer
     permission_classes = [AllowAny]
     throttle_classes = [PesanThrottle]
-
+    # throttle_classes = [PesanThrottle]
 
 # --- Kelola (khusus staf) ----------------------------------------------------
 class BeritaKelolaViewSet(viewsets.ModelViewSet):
@@ -103,6 +113,12 @@ class BeritaKelolaViewSet(viewsets.ModelViewSet):
     serializer_class = BeritaKelolaSerializer
     permission_classes = [IsStaffUser]
     parser_classes = [MultiPartParser, FormParser, JSONParser]  # unggah gambar
+    lookup_field = "slug"  # <-- tambahkan baris ini  # unggah gambar
+
+class AgendaKelolaViewSet(viewsets.ModelViewSet):
+    queryset = Agenda.objects.all()
+    serializer_class = AgendaSerializer
+    permission_classes = [IsStaffUser]
 
 
 class PesanKelolaViewSet(
@@ -121,3 +137,51 @@ class PesanKelolaViewSet(
         pesan.save(update_fields=["sudah_dibaca"])
         return Response(self.get_serializer(pesan).data)
 # Create your views here.
+
+
+# ==========================================
+# API SUPABASE - PUBLIK
+# ==========================================
+
+class ProfilMasjidSupabaseViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = ProfilMasjid.objects.all()
+    serializer_class = ProfilMasjidSerializer
+    permission_classes = [AllowAny]
+
+
+class BeritaSupabaseViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = BeritaSupabase.objects.all()
+    serializer_class = BeritaSupabaseSerializer
+    permission_classes = [AllowAny]
+    filter_backends = [filters.SearchFilter]
+    search_fields = ["judul", "ringkasan", "konten"]
+
+
+class AgendaSupabaseViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = AgendaSupabase.objects.all()
+    serializer_class = AgendaSupabaseSerializer
+    permission_classes = [AllowAny]
+    filter_backends = [filters.SearchFilter]
+    search_fields = ["nama_agenda", "lokasi"]
+
+
+class ProgramSupabaseViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = ProgramSupabase.objects.all()
+    serializer_class = ProgramSupabaseSerializer
+    permission_classes = [AllowAny]
+    filter_backends = [filters.SearchFilter]
+    search_fields = ["nama_program", "kategori", "deskripsi"]
+
+
+# ==========================================
+# PESAN JAMAAH - PUBLIK
+# ==========================================
+
+class PesanJamaahKelolaSupabaseViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
+    queryset = PesanJamaahSupabase.objects.all()
+    serializer_class = PesanJamaahSupabaseSerializer
+    permission_classes = [IsStaffUser]
