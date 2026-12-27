@@ -1,8 +1,8 @@
+
 import { ambilApi } from "./api";
 
 const KUNCI_ACCESS = "masjid_access_token";
 const KUNCI_REFRESH = "masjid_refresh_token";
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api";
 
 export function simpanToken({ access, refresh }) {
   if (typeof window === "undefined") return;
@@ -27,16 +27,11 @@ export function hapusToken() {
 }
 
 export async function loginPengurus(username, password) {
-  const res = await fetch(`${API_BASE}/auth/token/`, {
+  const data = await ambilApi("auth/token/", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, password }),
+    revalidate: 0,
   });
-
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.detail || `Login gagal (HTTP ${res.status})`);
-  }
 
   simpanToken(data || {});
   return data;

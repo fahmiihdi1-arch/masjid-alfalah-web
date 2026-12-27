@@ -1,6 +1,11 @@
+
 const URL_PUBLIK =
-  process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api";
-const URL_INTERNAL = process.env.API_INTERNAL_URL || URL_PUBLIK;
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://alfalah.pythonanywhere.com/api";
+
+const URL_INTERNAL =
+  process.env.API_INTERNAL_URL ||
+  "https://alfalah.pythonanywhere.com/api";
 
 export function apiUrl(path) {
   const base = typeof window === "undefined" ? URL_INTERNAL : URL_PUBLIK;
@@ -12,9 +17,11 @@ export async function ambilApi(
   { revalidate = 60, token, timeoutMs = 10000, ...init } = {}
 ) {
   const headers = { ...(init.headers || {}) };
+
   if (!(init.body instanceof FormData) && !headers["Content-Type"]) {
     headers["Content-Type"] = "application/json";
   }
+
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const controller = !init.signal && timeoutMs ? new AbortController() : null;
@@ -33,16 +40,19 @@ export async function ambilApi(
 
   try {
     const res = await fetch(apiUrl(path), opsi);
+
     if (!res.ok) {
       let detail = `HTTP ${res.status}`;
       try {
         const data = await res.json();
         detail = typeof data === "string" ? data : JSON.stringify(data);
       } catch {}
+
       const err = new Error(detail);
       err.status = res.status;
       throw err;
     }
+
     if (res.status === 204) return null;
     return res.json();
   } finally {

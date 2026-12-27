@@ -56,7 +56,7 @@ async function panggilGet(path) {
     return ambilApi(path, { revalidate: 300, timeoutMs: 5000 });
   }
   const baseUrl = (
-    process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api"
+    process.env.NEXT_PUBLIC_API_URL || "https://alfalah.pythonanywhere.com/api"
   ).replace(/\/+$/, "");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 5000);
