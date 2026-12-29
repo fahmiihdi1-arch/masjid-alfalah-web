@@ -20,19 +20,19 @@ from django.urls import include, path, re_path
 from django.views.static import serve
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
-from portal import api_ibadah
+from portal.views import LogoutView, MeView, healthcheck
 
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("health/", healthcheck, name="health"),
     path("api/auth/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("api/auth/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
+    path("api/auth/me/", MeView.as_view(), name="auth_me"),
+    path("api/auth/logout/", LogoutView.as_view(), name="auth_logout"),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
     path("api/", include("portal.urls")),
-    path("api/whatsapp/", api_ibadah.whatsapp_api, name="api-whatsapp"),
-    path("api/jadwal-shalat/", api_ibadah.jadwal_shalat_api, name="api-jadwal-shalat"),
-    path("api/khgt/", api_ibadah.khgt_api, name="api-khgt"),
 ]
 
 # Tanpa object storage, gambar unggahan disajikan Django dari folder media/

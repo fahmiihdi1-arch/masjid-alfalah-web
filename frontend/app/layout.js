@@ -1,9 +1,9 @@
 import { ambilApi } from "@/lib/api";
+import { adaptProfil } from "@/lib/adapters/profil";
+import { adaptTautan } from "@/lib/adapters/konten";
 import Providers from "@/components/Providers";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import SiteChrome from "@/components/SiteChrome";
 import "./globals.css";
-import WidgetWhatsAppMengambang from "@/components/WidgetWhatsAppMengambang";
 
 export const metadata = {
   title: "Masjid Al-Falah Baluwarti",
@@ -15,22 +15,24 @@ export default async function RootLayout({ children }) {
   let tautan = [];
 
   try {
-    profil = await ambilApi("profil/", { revalidate: 120 });
+    profil = adaptProfil(await ambilApi("profil/", { revalidate: 120 }));
   } catch {}
 
   try {
     const dataTautan = await ambilApi("tautan/", { revalidate: 300 });
-    tautan = Array.isArray(dataTautan) ? dataTautan : dataTautan?.results || [];
+    const daftar = Array.isArray(dataTautan)
+      ? dataTautan
+      : dataTautan?.results || [];
+    tautan = daftar.map(adaptTautan).filter(Boolean);
   } catch {}
 
   return (
     <html lang="id">
       <body>
         <Providers>
-          <Header profil={profil} />
-          <main id="konten-utama">{children}</main>
-          <Footer profil={profil} tautan={tautan} />
-          <WidgetWhatsAppMengambang />
+          <SiteChrome profil={profil} tautan={tautan}>
+            {children}
+          </SiteChrome>
         </Providers>
       </body>
     </html>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loginPengurus } from "@/lib/auth";
 import SplitHeading from "@/components/SplitHeading";
@@ -19,25 +20,29 @@ export default function LoginKelolaPage() {
 
     try {
       await loginPengurus(username, password);
-      router.push("/kelola");
+      router.replace("/kelola");
       router.refresh();
     } catch (err) {
-      console.error("Error login:", err);
-      setGalat(err?.message || "Username atau password tidak valid, atau server API belum dapat dihubungi.");
+      setGalat(
+        err?.message ||
+          "Username atau password tidak valid, atau server API belum dapat dihubungi."
+      );
     } finally {
       setMemuat(false);
     }
   };
 
   return (
-    <section className="bagian">
-      <div className="wadah">
+    <main className="kelola-login">
+      <div className="kelola-login-kartu">
+        <p className="jadwal-eyebrow">Masjid Al-Falah Baluwarti</p>
         <SplitHeading text="Masuk Dashboard Pengurus" as="h1" scrub={false} />
         <p className="meta" style={{ marginBottom: "1.5rem" }}>
-          Gunakan akun pengurus/staf masjid untuk mengelola berita, agenda, dan pesan jamaah.
+          Gunakan akun pengurus/staf masjid untuk mengelola berita, agenda, profil,
+          program, dan pesan jamaah.
         </p>
 
-        <form onSubmit={handleSubmit} className="formulir" noValidate>
+        <form onSubmit={handleSubmit} className="formulir kelola-login-form" noValidate>
           {galat && (
             <div className="pemberitahuan pemberitahuan-galat" role="alert">
               {galat}
@@ -76,7 +81,11 @@ export default function LoginKelolaPage() {
             {memuat ? "Memproses..." : "Masuk"}
           </button>
         </form>
+
+        <p className="meta" style={{ marginTop: "1rem", marginBottom: 0 }}>
+          <Link href="/">&larr; Kembali ke situs utama</Link>
+        </p>
       </div>
-    </section>
+    </main>
   );
 }

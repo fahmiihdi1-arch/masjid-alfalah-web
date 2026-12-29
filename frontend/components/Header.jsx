@@ -3,14 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { urlGambar } from "@/lib/media";
 
 const NAV_ITEMS = [
   { href: "/", label: "Beranda" },
-  { href: "/profil", label: "Profil" },
-  { href: "/layanan", label: "Program" },
-  { href: "/berita", label: "Berita" },
+  { href: "/jadwal-sholat", label: "Jadwal Sholat" },
   { href: "/agenda", label: "Agenda" },
+  { href: "/berita", label: "Berita" },
+  { href: "/layanan", label: "Program" },
+  { href: "/profil", label: "Profil" },
   { href: "/kontak", label: "Kontak" },
 ];
 
@@ -19,8 +19,8 @@ export default function Header({ profil }) {
   const [buka, setBuka] = useState(false);
   const [logoError, setLogoError] = useState(false);
 
-  const nama = profil?.nama_singkat || profil?.nama || "Portal Masjid";
-  const logoSrc = profil?.logo ? urlGambar(profil.logo) : "/images/logo-MU.png";
+  const nama = profil?.namaSingkat || profil?.nama || "Portal Masjid";
+  const logoSrc = "/images/logo-MU.png";
 
   return (
     <header className="header">

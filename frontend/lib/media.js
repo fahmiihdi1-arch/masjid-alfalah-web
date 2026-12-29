@@ -1,9 +1,4 @@
-
-const URL_PUBLIK =
-  process.env.NEXT_PUBLIC_API_URL ||
-  "https://alfalah.pythonanywhere.com/api";
-
-const ASAL_BACKEND = URL_PUBLIK.replace(/\/api\/?$/, "");
+import { ASAL_BACKEND } from "./config";
 
 export function urlGambar(path) {
   if (!path) return "";

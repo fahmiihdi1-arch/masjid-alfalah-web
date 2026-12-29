@@ -1,12 +1,12 @@
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from .models import (
     Agenda, Berita, Layanan, PesanMasuk, Pengurus,
     Profil, TautanTerkait,
-    ProfilMasjid, BeritaSupabase, AgendaSupabase,
-    ProgramSupabase, PesanJamaahSupabase,
 )
+
 
 class GambarAbsolutField(serializers.ImageField):
     """Mengembalikan URL gambar absolut yang bisa langsung dipakai frontend."""
@@ -18,7 +18,7 @@ class GambarAbsolutField(serializers.ImageField):
         if url.startswith("http"):  # object storage sudah memberi URL penuh
             return url
         if settings.PUBLIC_BASE_URL:
-            return f"{settings.PUBLIC_BASE_URL}{url}"
+            return f"{settings.PUBLIC_BASE_URL.rstrip('/')}{url}"
         request = self.context.get("request")
         return request.build_absolute_uri(url) if request else url
 
@@ -49,8 +49,35 @@ class ProfilSerializer(serializers.ModelSerializer):
         return [a for a in angka if a["label"] and a["nilai"]]
 
 
+class ProfilKelolaSerializer(serializers.ModelSerializer):
+    """Untuk dashboard pengurus: baca/tulis seluruh data profil."""
+
+    gambar_utama = GambarAbsolutField(required=False, allow_null=True)
+    jenis_label = serializers.CharField(source="get_jenis_display", read_only=True)
+
+    class Meta:
+        model = Profil
+        fields = [
+            "nama", "nama_singkat", "jenis", "jenis_label", "organisasi_induk",
+            "tagline", "tentang", "sejarah", "visi", "misi", "alamat", "telepon",
+            "email", "jam_layanan", "gambar_utama", "angka_1_label",
+            "angka_1_nilai", "angka_2_label", "angka_2_nilai", "angka_3_label",
+            "angka_3_nilai",
+        ]
+
+
 class PengurusSerializer(serializers.ModelSerializer):
     foto = GambarAbsolutField(read_only=True)
+
+    class Meta:
+        model = Pengurus
+        fields = ["id", "nama", "jabatan", "periode", "foto", "urutan"]
+
+
+class PengurusKelolaSerializer(serializers.ModelSerializer):
+    """Untuk dashboard pengurus: bisa unggah/ganti foto pengurus."""
+
+    foto = GambarAbsolutField(required=False, allow_null=True)
 
     class Meta:
         model = Pengurus
@@ -63,6 +90,17 @@ class LayananSerializer(serializers.ModelSerializer):
     class Meta:
         model = Layanan
         fields = ["id", "nama", "slug", "ringkasan", "deskripsi", "gambar", "urutan"]
+
+
+class LayananKelolaSerializer(serializers.ModelSerializer):
+    """Untuk dashboard pengurus: bisa unggah/ganti gambar layanan."""
+
+    gambar = GambarAbsolutField(required=False, allow_null=True)
+
+    class Meta:
+        model = Layanan
+        fields = ["id", "nama", "slug", "ringkasan", "deskripsi", "gambar", "urutan"]
+        read_only_fields = ["slug"]
 
 
 class BeritaListSerializer(serializers.ModelSerializer):
@@ -91,18 +129,15 @@ class BeritaKelolaSerializer(serializers.ModelSerializer):
     def validate_judul(self, nilai):
         nilai = nilai.strip()
         if len(nilai) < 5:
-            raise serializers.ValidationError("Judul minimal 1 karakter.")
+            raise serializers.ValidationError("Judul minimal 5 karakter.")
         return nilai
+
 
 class AgendaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Agenda
         fields = ["id", "nama_kegiatan", "waktu_mulai", "tempat", "keterangan"]
 
-class ProgramSupabaseSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = ProgramSupabase
-        fields = "__all__"
 
 class TautanSerializer(serializers.ModelSerializer):
     class Meta:
@@ -134,48 +169,70 @@ class PesanKelolaSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-# ==========================================
-# SERIALIZER DATABASE SUPABASE
-# ==========================================
+class UserSerializer(serializers.ModelSerializer):
+    """Identitas pengguna yang sedang login (endpoint /api/auth/me/)."""
 
-class ProfilMasjidSerializer(serializers.ModelSerializer):
     class Meta:
-        model = ProfilMasjid
-        fields = "__all__"
-
-
-class BeritaSupabaseSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = BeritaSupabase
-        fields = "__all__"
-
-
-class AgendaSupabaseSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = AgendaSupabase
-        fields = "__all__"
-
-
-
-class PesanJamaahSupabaseSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = PesanJamaahSupabase
+        model = get_user_model()
         fields = [
-            "id",
-            "nama",
-            "email",
-            "nomor_telepon",
-            "subjek",
-            "pesan",
-            "status",
-            "balasan",
-            "created_at",
-            "updated_at",
+            "id", "username", "email", "first_name", "last_name", "is_staff",
         ]
-        read_only_fields = [
-            "id",
-            "status",
-            "balasan",
-            "created_at",
-            "updated_at",
-        ]
+        read_only_fields = fields
+
+
+class LogoutSerializer(serializers.Serializer):
+    """Body untuk POST /api/auth/logout/."""
+
+    refresh = serializers.CharField()
+
+
+# ==========================================
+# SERIALIZER RESPONS UNTUK SCHEMA OPENAPI
+# ==========================================
+
+class KoordinatSerializer(serializers.Serializer):
+    lintang = serializers.FloatField()
+    bujur = serializers.FloatField()
+
+
+class JadwalShalatHarianSerializer(serializers.Serializer):
+    imsak = serializers.CharField()
+    subuh = serializers.CharField()
+    terbit = serializers.CharField()
+    dhuha = serializers.CharField()
+    dzuhur = serializers.CharField()
+    ashar = serializers.CharField()
+    maghrib = serializers.CharField()
+    isya = serializers.CharField()
+
+
+class JadwalShalatResponseSerializer(serializers.Serializer):
+    sumber = serializers.CharField(help_text="khgt_api atau kalkulasi_lokal")
+    tanggal = serializers.DateField()
+    lokasi = serializers.CharField()
+    koordinat = KoordinatSerializer()
+    zona_waktu = serializers.CharField()
+    jadwal = JadwalShalatHarianSerializer()
+
+
+class WhatsAppResponseSerializer(serializers.Serializer):
+    nomor = serializers.CharField()
+    nomor_format = serializers.CharField()
+    label = serializers.CharField()
+    pesan_awal = serializers.CharField()
+    wa_url = serializers.URLField()
+
+
+class KhgtResponseSerializer(serializers.Serializer):
+    sumber = serializers.CharField(help_text="khgt_api atau kalkulasi_cadangan")
+    standar = serializers.CharField()
+    tanggal_masehi = serializers.DateField()
+    masehi_formatted = serializers.CharField(required=False, allow_blank=True)
+    hari = serializers.CharField(required=False)
+    tanggal_hijriyah = serializers.CharField()
+    detail = serializers.DictField()
+
+
+class HealthResponseSerializer(serializers.Serializer):
+    status = serializers.CharField(help_text="ok atau error")
+    database = serializers.CharField(help_text="ok atau unavailable")

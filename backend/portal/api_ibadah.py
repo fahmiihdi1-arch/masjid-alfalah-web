@@ -7,10 +7,48 @@ from datetime import date
 from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+
+from .serializers import (
+    JadwalShalatResponseSerializer,
+    KhgtResponseSerializer,
+    WhatsAppResponseSerializer,
+)
+
+
+def _parse_float_param(value, default, nama, minimum=None, maximum=None):
+    if value in (None, ""):
+        value = default
+    try:
+        angka = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"Parameter {nama} harus berupa angka.")
+    if not math.isfinite(angka):
+        raise ValueError(f"Parameter {nama} harus berupa angka yang valid.")
+    if minimum is not None and angka < minimum:
+        raise ValueError(f"Parameter {nama} minimal {minimum}.")
+    if maximum is not None and angka > maximum:
+        raise ValueError(f"Parameter {nama} maksimal {maximum}.")
+    return angka
+
+
+def _parse_int_param(value, default, nama, minimum=None, maximum=None):
+    if value in (None, ""):
+        value = default
+    try:
+        angka = int(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"Parameter {nama} harus berupa bilangan bulat.")
+    if minimum is not None and angka < minimum:
+        raise ValueError(f"Parameter {nama} minimal {minimum}.")
+    if maximum is not None and angka > maximum:
+        raise ValueError(f"Parameter {nama} maksimal {maximum}.")
+    return angka
 
 
 def _request_json(url, method="GET", payload=None, api_key="", timeout=10):
@@ -90,6 +128,19 @@ def _label_zona(zona):
     return f"UTC+{zona}"
 
 
+@extend_schema(
+    parameters=[
+        OpenApiParameter(
+            name="pesan",
+            type=OpenApiTypes.STR,
+            location=OpenApiParameter.QUERY,
+            required=False,
+            description="Teks pesan awal untuk tautan WhatsApp.",
+        ),
+    ],
+    responses={200: WhatsAppResponseSerializer},
+    summary="Data kontak WhatsApp sekretariat",
+)
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def whatsapp_api(request):
@@ -116,6 +167,32 @@ def whatsapp_api(request):
     })
 
 
+@extend_schema(
+    parameters=[
+        OpenApiParameter(
+            name="tanggal", type=OpenApiTypes.DATE, location=OpenApiParameter.QUERY,
+            required=False, description="Tanggal YYYY-MM-DD. Default hari ini.",
+        ),
+        OpenApiParameter(
+            name="kota", type=OpenApiTypes.STR, location=OpenApiParameter.QUERY,
+            required=False, description="Nama lokasi. Default dari setting MASJID_LOKASI_NAMA.",
+        ),
+        OpenApiParameter(
+            name="lintang", type=OpenApiTypes.FLOAT, location=OpenApiParameter.QUERY,
+            required=False, description="Lintang (-89 s.d. 89).",
+        ),
+        OpenApiParameter(
+            name="bujur", type=OpenApiTypes.FLOAT, location=OpenApiParameter.QUERY,
+            required=False, description="Bujur (-180 s.d. 180).",
+        ),
+        OpenApiParameter(
+            name="zona", type=OpenApiTypes.INT, location=OpenApiParameter.QUERY,
+            required=False, description="Zona waktu UTC+ (-12 s.d. 14). Default 7 (WIB).",
+        ),
+    ],
+    responses={200: JadwalShalatResponseSerializer},
+    summary="Jadwal shalat harian",
+)
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def jadwal_shalat_api(request):
@@ -129,9 +206,24 @@ def jadwal_shalat_api(request):
         )
 
     kota = request.query_params.get("kota") or getattr(settings, "MASJID_LOKASI_NAMA", "Surakarta")
-    lintang = float(request.query_params.get("lintang") or getattr(settings, "MASJID_LINTANG", -7.5755))
-    bujur = float(request.query_params.get("bujur") or getattr(settings, "MASJID_BUJUR", 110.8243))
-    zona = int(request.query_params.get("zona") or getattr(settings, "MASJID_ZONA_WAKTU", 7))
+    try:
+        lintang = _parse_float_param(
+            request.query_params.get("lintang"),
+            getattr(settings, "MASJID_LINTANG", -7.5755),
+            "lintang", -89, 89,
+        )
+        bujur = _parse_float_param(
+            request.query_params.get("bujur"),
+            getattr(settings, "MASJID_BUJUR", 110.8243),
+            "bujur", -180, 180,
+        )
+        zona = _parse_int_param(
+            request.query_params.get("zona"),
+            getattr(settings, "MASJID_ZONA_WAKTU", 7),
+            "zona", -12, 14,
+        )
+    except ValueError as exc:
+        return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
     cache_key = f"jadwal_shalat_{tgl.isoformat()}_{lintang}_{bujur}_{zona}"
     cached = cache.get(cache_key)
@@ -207,6 +299,16 @@ def jadwal_shalat_api(request):
     return Response(payload_out)
 
 
+@extend_schema(
+    parameters=[
+        OpenApiParameter(
+            name="tanggal", type=OpenApiTypes.DATE, location=OpenApiParameter.QUERY,
+            required=False, description="Tanggal YYYY-MM-DD. Default hari ini.",
+        ),
+    ],
+    responses={200: KhgtResponseSerializer},
+    summary="Kalender Hijriyah (KHGT Muhammadiyah)",
+)
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def khgt_api(request):

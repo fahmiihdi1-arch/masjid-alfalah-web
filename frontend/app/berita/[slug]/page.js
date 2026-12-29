@@ -2,12 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ambilApi } from "@/lib/api";
 import { urlGambar } from "@/lib/media";
+import { adaptBerita } from "@/lib/adapters/berita";
+import { formatTanggal } from "@/lib/format";
 import SplitHeading from "@/components/SplitHeading";
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   try {
-    const berita = await ambilApi(`berita/${slug}/`, { revalidate: 120 });
+    const data = await ambilApi(`berita/${slug}/`, { revalidate: 120 });
+    const berita = adaptBerita(data);
     return { title: berita?.judul || "Detail Berita" };
   } catch {
     return { title: "Detail Berita" };
@@ -19,7 +22,8 @@ export default async function DetailBeritaPage({ params }) {
   let berita = null;
 
   try {
-    berita = await ambilApi(`berita/${slug}/`, { revalidate: 120 });
+    const data = await ambilApi(`berita/${slug}/`, { revalidate: 120 });
+    berita = adaptBerita(data);
   } catch (err) {
     if (err?.status === 404) notFound();
   }
@@ -36,14 +40,7 @@ export default async function DetailBeritaPage({ params }) {
   }
 
   const gambar = berita.gambar ? urlGambar(berita.gambar) : "";
-  const tanggal = berita.tanggal_terbit
-    ? new Date(berita.tanggal_terbit).toLocaleDateString("id-ID", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
-    : "";
+  const tanggal = formatTanggal(berita.tanggalTerbit);
 
   return (
     <section className="bagian">
@@ -60,7 +57,7 @@ export default async function DetailBeritaPage({ params }) {
         )}
 
         <div style={{ whiteSpace: "pre-line" }}>
-          {berita.isi || berita.konten || berita.ringkasan || ""}
+          {berita.isi || berita.ringkasan || ""}
         </div>
       </div>
     </section>

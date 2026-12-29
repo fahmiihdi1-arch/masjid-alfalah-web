@@ -1,10 +1,20 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ambilApi } from "@/lib/api";
-import { ambilAccessToken, hapusToken } from "@/lib/auth";
+import { ambilApiAuth } from "@/lib/auth";
+import {
+  ambilSemuaHalaman,
+  konfirmasiHapus,
+  pesanGalat,
+  tanganiGalatSesi,
+} from "@/lib/admin";
+import { adaptAgenda } from "@/lib/adapters/agenda";
+import {
+  formatTanggalWaktu,
+  inputDateTimeKeIso,
+  isoKeInputDateTime,
+} from "@/lib/format";
 import SplitHeading from "@/components/SplitHeading";
 
 const FORM_AGENDA = {
@@ -24,40 +34,55 @@ export default function KelolaAgendaPage() {
   const [menyimpan, setMenyimpan] = useState(false);
 
   const muatAgenda = useCallback(async () => {
-    const token = ambilAccessToken();
-    if (!token) {
-      router.replace("/kelola/login");
-      return;
-    }
-    setMemuat(true);
     try {
-      const data = await ambilApi("kelola/agenda/", { revalidate: 0, token });
-      setDaftar(Array.isArray(data) ? data : data?.results || []);
+      const data = await ambilSemuaHalaman("kelola/agenda/");
+      setDaftar(data.map(adaptAgenda).filter(Boolean));
     } catch (err) {
-      if (err?.status === 401) {
-        hapusToken();
-        router.replace("/kelola/login");
-      } else {
-        setPesanInfo({ tipe: "galat", teks: "Gagal memuat daftar agenda." });
-      }
+      if (tanganiGalatSesi(err, router)) return;
+      setPesanInfo({
+        tipe: "galat",
+        teks: pesanGalat(err, "Gagal memuat daftar agenda."),
+      });
     } finally {
       setMemuat(false);
     }
   }, [router]);
 
   useEffect(() => {
-    muatAgenda();
-  }, [muatAgenda]);
+    let aktif = true;
+    const muatAwal = async () => {
+      try {
+        const data = await ambilSemuaHalaman("kelola/agenda/");
+        if (!aktif) return;
+        setDaftar(data.map(adaptAgenda).filter(Boolean));
+      } catch (err) {
+        if (!aktif || tanganiGalatSesi(err, router)) return;
+        setPesanInfo({
+          tipe: "galat",
+          teks: pesanGalat(err, "Gagal memuat daftar agenda."),
+        });
+      } finally {
+        if (aktif) setMemuat(false);
+      }
+    };
+    muatAwal();
+    return () => {
+      aktif = false;
+    };
+  }, [router]);
 
   const handleEdit = (item) => {
     setEditId(item.id);
     setForm({
-      nama_kegiatan: item.nama_kegiatan || "",
-      waktu_mulai: item.waktu_mulai ? item.waktu_mulai.slice(0, 16) : "",
-      tempat: item.tempat || "",
-      keterangan: item.keterangan || "",
+      nama_kegiatan: item.judul || "",
+      waktu_mulai: isoKeInputDateTime(item.tanggalMulai),
+      tempat: item.lokasi || "",
+      keterangan: item.deskripsi || "",
     });
     setPesanInfo(null);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   const handleBatal = () => {
@@ -67,201 +92,211 @@ export default function KelolaAgendaPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const token = ambilAccessToken();
-    if (!token) return router.replace("/kelola/login");
-
     setMenyimpan(true);
     setPesanInfo(null);
 
+    const payload = {
+      nama_kegiatan: form.nama_kegiatan,
+      waktu_mulai: inputDateTimeKeIso(form.waktu_mulai),
+      tempat: form.tempat,
+      keterangan: form.keterangan,
+    };
+
     try {
       if (editId) {
-        await ambilApi(`kelola/agenda/${editId}/`, {
+        await ambilApiAuth(`kelola/agenda/${editId}/`, {
           method: "PATCH",
-          revalidate: 0,
-          token,
-          body: JSON.stringify(form),
+          body: JSON.stringify(payload),
         });
         setPesanInfo({ tipe: "sukses", teks: "Agenda berhasil diperbarui." });
       } else {
-        await ambilApi("kelola/agenda/", {
+        await ambilApiAuth("kelola/agenda/", {
           method: "POST",
-          revalidate: 0,
-          token,
-          body: JSON.stringify(form),
+          body: JSON.stringify(payload),
         });
         setPesanInfo({ tipe: "sukses", teks: "Agenda baru berhasil ditambahkan." });
       }
       handleBatal();
       await muatAgenda();
-    } catch {
-      setPesanInfo({ tipe: "galat", teks: "Gagal menyimpan agenda. Periksa isian Anda." });
+    } catch (err) {
+      if (tanganiGalatSesi(err, router)) return;
+      setPesanInfo({
+        tipe: "galat",
+        teks: pesanGalat(err, "Gagal menyimpan agenda. Periksa isian Anda."),
+      });
     } finally {
       setMenyimpan(false);
     }
   };
 
-  const handleHapus = async (id) => {
-    const token = ambilAccessToken();
-    if (!token) return router.replace("/kelola/login");
+  const handleHapus = async (item) => {
+    if (!konfirmasiHapus(`agenda "${item.judul}"`)) return;
 
     try {
-      await ambilApi(`kelola/agenda/${id}/`, {
-        method: "DELETE",
-        revalidate: 0,
-        token,
-      });
+      await ambilApiAuth(`kelola/agenda/${item.id}/`, { method: "DELETE" });
       setPesanInfo({ tipe: "sukses", teks: "Agenda berhasil dihapus." });
-      if (editId === id) handleBatal();
+      if (editId === item.id) handleBatal();
       await muatAgenda();
-    } catch {
-      setPesanInfo({ tipe: "galat", teks: "Gagal menghapus agenda." });
+    } catch (err) {
+      if (tanganiGalatSesi(err, router)) return;
+      setPesanInfo({
+        tipe: "galat",
+        teks: pesanGalat(err, "Gagal menghapus agenda."),
+      });
     }
   };
 
   return (
-    <section className="bagian">
-      <div className="wadah">
-        <div className="dash-kepala" style={{ marginBottom: "1.5rem" }}>
-          <div>
-            <p style={{ marginBottom: "0.35rem" }}>
-              <Link href="/kelola">&larr; Kembali ke Dashboard</Link>
-            </p>
-            <SplitHeading text="Kelola Agenda" as="h1" scrub={false} />
-          </div>
+    <section>
+      <div className="kelola-kepala">
+        <div>
+          <SplitHeading text="Kelola Agenda" as="h1" scrub={false} />
+          <p className="meta" style={{ marginBottom: 0 }}>
+            Tambah, perbarui, dan hapus jadwal kegiatan masjid.
+          </p>
         </div>
+      </div>
 
-        {pesanInfo && (
-          <div
-            className={`pemberitahuan ${
-              pesanInfo.tipe === "sukses" ? "pemberitahuan-sukses" : "pemberitahuan-galat"
-            }`}
-          >
-            {pesanInfo.teks}
+      {pesanInfo && (
+        <div
+          className={`pemberitahuan ${
+            pesanInfo.tipe === "sukses" ? "pemberitahuan-sukses" : "pemberitahuan-galat"
+          }`}
+          role={pesanInfo.tipe === "sukses" ? "status" : "alert"}
+        >
+          {pesanInfo.teks}
+        </div>
+      )}
+
+      <div className="kelola-dua-kolom">
+        <form onSubmit={handleSubmit} className="formulir kelola-formulir">
+          <h2>{editId ? "Ubah Agenda" : "Tambah Agenda Baru"}</h2>
+
+          <div className="bidang">
+            <label htmlFor="nama_kegiatan">Nama Kegiatan</label>
+            <input
+              id="nama_kegiatan"
+              type="text"
+              required
+              value={form.nama_kegiatan}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, nama_kegiatan: e.target.value }))
+              }
+            />
           </div>
-        )}
 
-        <div className="dua-kolom">
-          <form onSubmit={handleSubmit} className="formulir">
-            <h2>{editId ? "Ubah Agenda" : "Tambah Agenda Baru"}</h2>
+          <div className="bidang">
+            <label htmlFor="waktu_mulai">Waktu Mulai</label>
+            <input
+              id="waktu_mulai"
+              type="datetime-local"
+              required
+              value={form.waktu_mulai}
+              onChange={(e) => setForm((p) => ({ ...p, waktu_mulai: e.target.value }))}
+            />
+          </div>
 
-            <div className="bidang">
-              <label htmlFor="nama_kegiatan">Nama Kegiatan</label>
-              <input
-                id="nama_kegiatan"
-                type="text"
-                required
-                value={form.nama_kegiatan}
-                onChange={(e) => setForm((p) => ({ ...p, nama_kegiatan: e.target.value }))}
-              />
-            </div>
+          <div className="bidang">
+            <label htmlFor="tempat">Tempat</label>
+            <input
+              id="tempat"
+              type="text"
+              required
+              value={form.tempat}
+              onChange={(e) => setForm((p) => ({ ...p, tempat: e.target.value }))}
+            />
+          </div>
 
-            <div className="bidang">
-              <label htmlFor="waktu_mulai">Waktu Mulai</label>
-              <input
-                id="waktu_mulai"
-                type="datetime-local"
-                required
-                value={form.waktu_mulai}
-                onChange={(e) => setForm((p) => ({ ...p, waktu_mulai: e.target.value }))}
-              />
-            </div>
+          <div className="bidang">
+            <label htmlFor="keterangan">Keterangan</label>
+            <textarea
+              id="keterangan"
+              rows={4}
+              value={form.keterangan}
+              onChange={(e) => setForm((p) => ({ ...p, keterangan: e.target.value }))}
+            />
+          </div>
 
-            <div className="bidang">
-              <label htmlFor="tempat">Tempat</label>
-              <input
-                id="tempat"
-                type="text"
-                value={form.tempat}
-                onChange={(e) => setForm((p) => ({ ...p, tempat: e.target.value }))}
-              />
-            </div>
-
-            <div className="bidang">
-              <label htmlFor="keterangan">Keterangan</label>
-              <textarea
-                id="keterangan"
-                rows={4}
-                value={form.keterangan}
-                onChange={(e) => setForm((p) => ({ ...p, keterangan: e.target.value }))}
-              />
-            </div>
-
-            <div className="aksi">
-              <button type="submit" className="tombol" disabled={menyimpan}>
-                {menyimpan ? "Menyimpan..." : editId ? "Simpan Perubahan" : "Tambah Agenda"}
+          <div className="aksi">
+            <button type="submit" className="tombol" disabled={menyimpan}>
+              {menyimpan
+                ? "Menyimpan..."
+                : editId
+                  ? "Simpan Perubahan"
+                  : "Tambah Agenda"}
+            </button>
+            {editId && (
+              <button
+                type="button"
+                onClick={handleBatal}
+                className="tombol tombol-kecil tombol-sekunder"
+              >
+                Batal
               </button>
-              {editId && (
-                <button
-                  type="button"
-                  onClick={handleBatal}
-                  className="tombol tombol-kecil"
-                  style={{ background: "#64748b", borderColor: "#64748b" }}
-                >
-                  Batal
-                </button>
-              )}
-            </div>
-          </form>
-
-          <div>
-            <h2>Daftar Agenda</h2>
-            {memuat ? (
-              <p className="kosong">Memuat data agenda...</p>
-            ) : daftar.length === 0 ? (
-              <p className="kosong">Belum ada jadwal agenda.</p>
-            ) : (
-              <div className="tabel-bungkus">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Kegiatan</th>
-                      <th>Waktu</th>
-                      <th>Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {daftar.map((item) => (
-                      <tr key={item.id}>
-                        <td>
-                          <strong>{item.nama_kegiatan}</strong>
-                          {item.tempat && <div className="meta">{item.tempat}</div>}
-                        </td>
-                        <td className="meta">
-                          {item.waktu_mulai
-                            ? new Date(item.waktu_mulai).toLocaleString("id-ID", {
-                                day: "numeric",
-                                month: "short",
-                                year: "numeric",
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })
-                            : "-"}
-                        </td>
-                        <td>
-                          <div className="aksi">
-                            <button
-                              type="button"
-                              onClick={() => handleEdit(item)}
-                              className="tombol tombol-kecil"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleHapus(item.id)}
-                              className="tombol tombol-kecil tombol-bahaya"
-                            >
-                              Hapus
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
             )}
           </div>
+        </form>
+
+        <div>
+          <h2>Daftar Agenda</h2>
+          {memuat ? (
+            <p className="kosong">Memuat data agenda...</p>
+          ) : daftar.length === 0 ? (
+            <p className="kosong">Belum ada jadwal agenda.</p>
+          ) : (
+            <div className="tabel-bungkus">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Kegiatan</th>
+                    <th>Waktu</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {daftar.map((item) => (
+                    <tr key={item.id}>
+                      <td>
+                        <strong>{item.judul}</strong>
+                        {item.lokasi && <div className="meta">{item.lokasi}</div>}
+                      </td>
+                      <td className="meta">
+                        {item.tanggalMulai
+                          ? formatTanggalWaktu(item.tanggalMulai)
+                          : "-"}
+                      </td>
+                      <td>
+                        <span
+                          className={`lencana ${item.isSelesai ? "" : "lencana-terbit"}`}
+                        >
+                          {item.isSelesai ? "Selesai" : "Akan Datang"}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="aksi">
+                          <button
+                            type="button"
+                            onClick={() => handleEdit(item)}
+                            className="tombol tombol-kecil"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleHapus(item)}
+                            className="tombol tombol-kecil tombol-bahaya"
+                          >
+                            Hapus
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
     </section>

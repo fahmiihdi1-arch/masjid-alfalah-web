@@ -3,14 +3,21 @@ from django.db import models
 from django.utils import timezone
 from django.utils.text import slugify
 
+
 def buat_slug_unik(model, teks, instance=None):
-    """Buat slug dari teks; tambahkan -2, -3, ... jika sudah dipakai."""
+    """Buat slug dari teks; tambahkan -2, -3, ... jika sudah dipakai.
+
+    Hanya satu query ke database untuk seluruh kandidat slug yang diawali
+    ``dasar``; unique constraint pada kolom slug menjaga integritas saat ada
+    penulisan bersamaan.
+    """
     dasar = slugify(teks)[:180] or "tanpa-judul"
-    slug, n = dasar, 2
-    qs = model.objects.all()
+    qs = model.objects.filter(slug__startswith=dasar)
     if instance is not None and instance.pk:
         qs = qs.exclude(pk=instance.pk)
-    while qs.filter(slug=slug).exists():
+    terpakai = set(qs.values_list("slug", flat=True))
+    slug, n = dasar, 2
+    while slug in terpakai:
         slug = f"{dasar}-{n}"
         n += 1
     return slug
@@ -124,6 +131,13 @@ class Berita(models.Model):
     class Meta:
         ordering = ["-tanggal_terbit"]
         verbose_name_plural = "berita"
+        indexes = [
+            models.Index(
+                fields=["-tanggal_terbit"],
+                name="berita_terbit_tgl_idx",
+                condition=models.Q(status="terbit"),
+            ),
+        ]
 
     def save(self, *args, **kwargs):
         if not self.slug:
@@ -143,6 +157,9 @@ class Agenda(models.Model):
     class Meta:
         ordering = ["waktu_mulai"]
         verbose_name_plural = "agenda"
+        indexes = [
+            models.Index(fields=["waktu_mulai"], name="agenda_waktu_idx"),
+        ]
 
     def __str__(self):
         return self.nama_kegiatan
@@ -160,6 +177,14 @@ class PesanMasuk(models.Model):
         ordering = ["-waktu_kirim"]
         verbose_name = "pesan masuk"
         verbose_name_plural = "pesan masuk"
+        indexes = [
+            models.Index(fields=["-waktu_kirim"], name="pesan_waktu_kirim_idx"),
+            models.Index(
+                fields=["-waktu_kirim"],
+                name="pesan_belum_dibaca_idx",
+                condition=models.Q(sudah_dibaca=False),
+            ),
+        ]
 
     def __str__(self):
         return f"{self.subjek} — {self.nama}"
@@ -177,113 +202,3 @@ class TautanTerkait(models.Model):
 
     def __str__(self):
         return self.nama
-# Create your models here.
-
-
-# ==========================================
-# MODEL KHUSUS DATABASE SUPABASE
-# ==========================================
-
-class ProfilMasjid(models.Model):
-    id = models.SmallIntegerField(primary_key=True)
-    nama_masjid = models.CharField(max_length=150)
-    alamat = models.TextField(blank=True, null=True)
-    deskripsi = models.TextField(blank=True, null=True)
-    sejarah = models.TextField(blank=True, null=True)
-    visi = models.TextField(blank=True, null=True)
-    misi = models.TextField(blank=True, null=True)
-    telepon = models.CharField(max_length=20, blank=True, null=True)
-    email = models.CharField(max_length=150, blank=True, null=True)
-    logo_url = models.TextField(blank=True, null=True)
-    foto_url = models.TextField(blank=True, null=True)
-    latitude = models.DecimalField(
-        max_digits=10, decimal_places=7, blank=True, null=True
-    )
-    longitude = models.DecimalField(
-        max_digits=10, decimal_places=7, blank=True, null=True
-    )
-    created_at = models.DateTimeField(blank=True, null=True)
-    updated_at = models.DateTimeField(blank=True, null=True)
-
-    class Meta:
-        managed = False
-        db_table = 'profil_masjid'
-
-
-class BeritaSupabase(models.Model):
-    id = models.UUIDField(primary_key=True)
-    judul = models.CharField(max_length=200)
-    slug = models.CharField(unique=True, max_length=220)
-    kategori = models.CharField(max_length=100, blank=True, null=True)
-    ringkasan = models.TextField(blank=True, null=True)
-    konten = models.TextField()
-    gambar_url = models.TextField(blank=True, null=True)
-    penulis = models.CharField(max_length=150, blank=True, null=True)
-    status = models.CharField(max_length=20, blank=True, null=True)
-    tanggal_publikasi = models.DateTimeField(blank=True, null=True)
-    created_at = models.DateTimeField(blank=True, null=True)
-    updated_at = models.DateTimeField(blank=True, null=True)
-
-    class Meta:
-        managed = False
-        db_table = 'berita'
-
-
-class AgendaSupabase(models.Model):
-    id = models.UUIDField(primary_key=True)
-    nama_agenda = models.CharField(max_length=200)
-    slug = models.CharField(max_length=220, unique=True, blank=True, null=True)
-    deskripsi = models.TextField(blank=True, null=True)
-    lokasi = models.TextField(blank=True, null=True)
-    tanggal_mulai = models.DateTimeField()
-    tanggal_selesai = models.DateTimeField(blank=True, null=True)
-    gambar_url = models.TextField(blank=True, null=True)
-    penanggung_jawab = models.CharField(max_length=150, blank=True, null=True)
-    status = models.CharField(max_length=20, blank=True, null=True)
-    created_at = models.DateTimeField(blank=True, null=True)
-    updated_at = models.DateTimeField(blank=True, null=True)
-
-    class Meta:
-        managed = False
-        db_table = 'agenda'
-
-
-class ProgramSupabase(models.Model):
-    id = models.UUIDField(primary_key=True)
-    nama_program = models.CharField(max_length=200)
-    slug = models.CharField(max_length=220, unique=True, blank=True, null=True)
-    kategori = models.CharField(max_length=100, blank=True, null=True)
-    deskripsi = models.TextField(blank=True, null=True)
-    tujuan = models.TextField(blank=True, null=True)
-    gambar_url = models.TextField(blank=True, null=True)
-    tanggal_mulai = models.DateField(blank=True, null=True)
-    tanggal_selesai = models.DateField(blank=True, null=True)
-    status = models.CharField(max_length=20, blank=True, null=True)
-    created_at = models.DateTimeField(blank=True, null=True)
-    updated_at = models.DateTimeField(blank=True, null=True)
-
-    class Meta:
-        managed = False
-        db_table = 'program'
-
-
-
-class PesanJamaahSupabase(models.Model):
-    id = models.UUIDField(primary_key=True)
-    nama = models.CharField(max_length=255)
-    email = models.EmailField(null=True, blank=True)
-    nomor_telepon = models.CharField(
-        max_length=30,
-        null=True,
-        blank=True
-    )
-    subjek = models.CharField(
-        max_length=255,
-        null=True,
-        blank=True
-    )
-    pesan = models.TextField()
-
-    class Meta:
-        managed = False
-        db_table = "pesanjamaah"
