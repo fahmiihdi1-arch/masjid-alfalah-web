@@ -23,7 +23,7 @@ Semua respons API dalam format **JSON**. Content-Type untuk request dan response
   "tentang": "...",
   "sejarah": "...",
   "visi": "...",
-  "misi": "...",
+  "misi": ["Misi pertama", "Misi kedua"],
   "alamat": "Baluwarti, Pasar Kliwon, Kota Surakarta, Jawa Tengah",
   "telepon": "081234567890",
   "email": "info@masjidalfalah.id",
@@ -39,27 +39,35 @@ Semua respons API dalam format **JSON**. Content-Type untuk request dan response
 
 ### 2. GET /api/pengurus/
 
+Semua endpoint daftar memakai paginasi `{count, next, previous, results}`.
+Query `?page=<n>&page_size=<n>` (maks. 100; default 10).
+
 **Response (200 OK):**
 
 ```json
-[
-  {
-    "id": 1,
-    "nama": "Joko Sutriyanto",
-    "jabatan": "Bendahara",
-    "periode": "2022–2027",
-    "foto": "https://backend.com/media/pengurus/joko.jpg",
-    "urutan": 0
-  },
-  {
-    "id": 2,
-    "nama": "Suha",
-    "jabatan": "Inam Rowstib",
-    "periode": "2022–2027",
-    "foto": null,
-    "urutan": 1
-  }
-]
+{
+  "count": 2,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": 1,
+      "nama": "Joko Sutriyanto",
+      "jabatan": "Bendahara",
+      "periode": "2022–2027",
+      "foto": "https://backend.com/media/pengurus/joko.jpg",
+      "urutan": 0
+    },
+    {
+      "id": 2,
+      "nama": "Suha",
+      "jabatan": "Inam Rowstib",
+      "periode": "2022–2027",
+      "foto": null,
+      "urutan": 1
+    }
+  ]
+}
 ```
 
 ### 3. GET /api/berita/ (List)
@@ -102,18 +110,26 @@ Semua respons API dalam format **JSON**. Content-Type untuk request dan response
 
 ### 5. GET /api/agenda/ (List)
 
+Default hanya agenda yang akan datang; gunakan `?waktu=selesai` atau
+`?waktu=semua`.
+
 **Response (200 OK):**
 
 ```json
-[
-  {
-    "id": 1,
-    "nama_kegiatan": "Kajian Menjelang Berbuka Puasa",
-    "waktu_mulai": "2026-12-30T17:00:00Z",
-    "tempat": "Masjid Al-Falah Baluwarti",
-    "keterangan": "Kajian bersama sebelum waktu berbuka puasa."
-  }
-]
+{
+  "count": 1,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": 1,
+      "nama_kegiatan": "Kajian Menjelang Berbuka Puasa",
+      "waktu_mulai": "2026-12-30T17:00:00Z",
+      "tempat": "Masjid Al-Falah Baluwarti",
+      "keterangan": "Kajian bersama sebelum waktu berbuka puasa."
+    }
+  ]
+}
 ```
 
 ### 6. POST /api/pesan/
@@ -210,18 +226,23 @@ Authorization: Bearer <access_token>
 **Response (200 OK):**
 
 ```json
-[
-  {
-    "id": 1,
-    "judul": "Berita Contoh",
-    "slug": "berita-contoh",
-    "ringkasan": "Ringkasan berita...",
-    "isi": "Isi berita lengkap...",
-    "gambar": "https://backend.com/media/berita/contoh.jpg",
-    "tanggal_terbit": "2026-12-28T10:00:00Z",
-    "status": "terbit"
-  }
-]
+{
+  "count": 1,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": 1,
+      "judul": "Berita Contoh",
+      "slug": "berita-contoh",
+      "ringkasan": "Ringkasan berita...",
+      "isi": "Isi berita lengkap...",
+      "gambar": "https://backend.com/media/berita/contoh.jpg",
+      "tanggal_terbit": "2026-12-28T10:00:00Z",
+      "status": "terbit"
+    }
+  ]
+}
 ```
 
 ### 10. PATCH /api/kelola/berita/{slug}/ (Admin)

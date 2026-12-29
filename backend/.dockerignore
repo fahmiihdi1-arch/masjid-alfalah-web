@@ -17,6 +17,7 @@ db.sqlite3-journal
 # Media & static hasil lokal (di produksi memakai volume Docker)
 media/
 staticfiles/
+logs/
 
 # Git & berkas editor
 .git/

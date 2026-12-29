@@ -159,7 +159,9 @@ Jika kedua API gagal, ditampilkan nilai fallback statis (`JADWAL_FALLBACK`).
 |----|------|-------|---------|
 | ERR-001 | 400 | Parameter tanggal harus berformat YYYY-MM-DD. | Endpoint jadwal-shalat / khgt |
 | ERR-002 | 400 | Pesan minimal 20 karakter. | Endpoint pesan kontak |
-| ERR-003 | 400 | Judul minimal 1 karakter. | Endpoint kelola berita |
+| ERR-003 | 400 | Judul minimal 5 karakter. | Endpoint kelola berita |
+| ERR-011 | 400 | Parameter lintang/bujur/zona tidak valid. | Endpoint jadwal-shalat |
+| ERR-012 | 400 | Refresh token tidak valid atau sudah kedaluwarsa. | Endpoint auth/logout |
 | ERR-004 | 401 | Invalid token. | Endpoint admin |
 | ERR-005 | 401 | Authentication credentials were not provided. | Endpoint admin tanpa token |
 | ERR-006 | 403 | Anda tidak memiliki izin untuk mengakses fitur ini. | Endpoint admin (non-staff) |

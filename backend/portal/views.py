@@ -1,34 +1,52 @@
+import logging
+
+from django.conf import settings
+from django.db import connection
 from django.http import Http404
 from django.utils import timezone
-from rest_framework import filters, mixins, viewsets
-from rest_framework.decorators import action
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import cache_page
+from drf_spectacular.utils import extend_schema
+from rest_framework import filters, mixins, status, viewsets
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.generics import RetrieveAPIView
-from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import (
     Agenda, Berita, Layanan, PesanMasuk,
     Pengurus, Profil, TautanTerkait,
 )
+from .pagination import PortalPagination
 from .permissions import IsStaffUser
 from .serializers import (
     AgendaSerializer,
     BeritaDetailSerializer,
     BeritaKelolaSerializer,
     BeritaListSerializer,
+    HealthResponseSerializer,
     LayananSerializer,
+    LogoutSerializer,
     PengurusSerializer,
     PesanKelolaSerializer,
     PesanSerializer,
     ProfilSerializer,
     TautanSerializer,
+    UserSerializer,
 )
 from .throttles import PesanThrottle
 
+logger = logging.getLogger("portal")
+
+CACHE_TTL = getattr(settings, "PUBLIC_API_CACHE_TTL", 60)
+
 
 # --- Publik (tanpa login, hanya baca kecuali kirim pesan) ----------------------
+@method_decorator(cache_page(CACHE_TTL), name="dispatch")
 class ProfilView(RetrieveAPIView):
     """Profil organisasi: satu objek, bukan list."""
 
@@ -43,12 +61,14 @@ class ProfilView(RetrieveAPIView):
         return profil
 
 
+@method_decorator(cache_page(CACHE_TTL), name="dispatch")
 class PengurusViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Pengurus.objects.all()
     serializer_class = PengurusSerializer
     permission_classes = [AllowAny]
 
 
+@method_decorator(cache_page(CACHE_TTL), name="dispatch")
 class LayananViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Layanan.objects.all()
     serializer_class = LayananSerializer
@@ -56,10 +76,11 @@ class LayananViewSet(viewsets.ReadOnlyModelViewSet):
     lookup_field = "slug"
 
 
-class BeritaPagination(PageNumberPagination):
+class BeritaPagination(PortalPagination):
     page_size = 6
 
 
+@method_decorator(cache_page(CACHE_TTL), name="dispatch")
 class BeritaViewSet(viewsets.ReadOnlyModelViewSet):
     pagination_class = BeritaPagination
     filter_backends = [filters.SearchFilter]
@@ -74,21 +95,28 @@ class BeritaViewSet(viewsets.ReadOnlyModelViewSet):
         return BeritaDetailSerializer if self.action == "retrieve" else BeritaListSerializer
 
 
+@method_decorator(cache_page(CACHE_TTL), name="dispatch")
 class AgendaViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = AgendaSerializer
     permission_classes = [AllowAny]
 
     def get_queryset(self):
         qs = Agenda.objects.all()
-        waktu = self.request.query_params.get("waktu")
+        # Detail berdasarkan id selalu bisa diakses (termasuk agenda lampau),
+        # kecuali filter ?waktu= diberikan secara eksplisit.
+        if self.action == "retrieve" and "waktu" not in self.request.query_params:
+            return qs
+        # Default list: agenda yang akan datang. Gunakan ?waktu=semua untuk semua data.
+        waktu = self.request.query_params.get("waktu") or "akan-datang"
         sekarang = timezone.now()
-        if waktu == "akan-datang":
-            return qs.filter(waktu_mulai__gte=sekarang).order_by("waktu_mulai")
+        if waktu == "semua":
+            return qs
         if waktu == "selesai":
             return qs.filter(waktu_mulai__lt=sekarang).order_by("-waktu_mulai")
-        return qs
+        return qs.filter(waktu_mulai__gte=sekarang).order_by("waktu_mulai")
 
 
+@method_decorator(cache_page(CACHE_TTL), name="dispatch")
 class TautanViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = TautanTerkait.objects.all()
     serializer_class = TautanSerializer
@@ -131,6 +159,68 @@ class PesanKelolaViewSet(
     @action(detail=True, methods=["post"], url_path="tandai-dibaca")
     def tandai_dibaca(self, request, pk=None):
         pesan = self.get_object()
+        PesanMasuk.objects.filter(pk=pesan.pk).update(sudah_dibaca=True)
         pesan.sudah_dibaca = True
-        pesan.save(update_fields=["sudah_dibaca"])
         return Response(self.get_serializer(pesan).data)
+
+
+# --- Autentikasi ---------------------------------------------------------------
+class MeView(APIView):
+    """Identitas pengguna yang sedang login."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(responses=UserSerializer, summary="Data pengguna yang login")
+    def get(self, request):
+        return Response(UserSerializer(request.user).data)
+
+
+class LogoutView(APIView):
+    """Blacklist refresh token milik pengguna yang sedang login."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        request=LogoutSerializer,
+        responses={204: None, 400: None},
+        summary="Logout dan blacklist refresh token",
+    )
+    def post(self, request):
+        serializer = LogoutSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            token = RefreshToken(serializer.validated_data["refresh"])
+            if str(token.payload.get("user_id")) != str(request.user.pk):
+                return Response(
+                    {"detail": "Refresh token bukan milik pengguna ini."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            token.blacklist()
+        except TokenError:
+            return Response(
+                {"detail": "Refresh token tidak valid atau sudah kedaluwarsa."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# --- Operasional ---------------------------------------------------------------
+@extend_schema(
+    responses={200: HealthResponseSerializer, 503: HealthResponseSerializer},
+    summary="Healthcheck koneksi database",
+)
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def healthcheck(request):
+    """Dipakai Docker/load balancer untuk memastikan API dan database siap."""
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+    except Exception:
+        logger.exception("Healthcheck database gagal")
+        return Response(
+            {"status": "error", "database": "unavailable"},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+    return Response({"status": "ok", "database": "ok"})

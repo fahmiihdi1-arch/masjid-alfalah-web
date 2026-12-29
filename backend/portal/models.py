@@ -5,13 +5,19 @@ from django.utils.text import slugify
 
 
 def buat_slug_unik(model, teks, instance=None):
-    """Buat slug dari teks; tambahkan -2, -3, ... jika sudah dipakai."""
+    """Buat slug dari teks; tambahkan -2, -3, ... jika sudah dipakai.
+
+    Hanya satu query ke database untuk seluruh kandidat slug yang diawali
+    ``dasar``; unique constraint pada kolom slug menjaga integritas saat ada
+    penulisan bersamaan.
+    """
     dasar = slugify(teks)[:180] or "tanpa-judul"
-    slug, n = dasar, 2
-    qs = model.objects.all()
+    qs = model.objects.filter(slug__startswith=dasar)
     if instance is not None and instance.pk:
         qs = qs.exclude(pk=instance.pk)
-    while qs.filter(slug=slug).exists():
+    terpakai = set(qs.values_list("slug", flat=True))
+    slug, n = dasar, 2
+    while slug in terpakai:
         slug = f"{dasar}-{n}"
         n += 1
     return slug
@@ -125,6 +131,13 @@ class Berita(models.Model):
     class Meta:
         ordering = ["-tanggal_terbit"]
         verbose_name_plural = "berita"
+        indexes = [
+            models.Index(
+                fields=["-tanggal_terbit"],
+                name="berita_terbit_tgl_idx",
+                condition=models.Q(status="terbit"),
+            ),
+        ]
 
     def save(self, *args, **kwargs):
         if not self.slug:
@@ -144,6 +157,9 @@ class Agenda(models.Model):
     class Meta:
         ordering = ["waktu_mulai"]
         verbose_name_plural = "agenda"
+        indexes = [
+            models.Index(fields=["waktu_mulai"], name="agenda_waktu_idx"),
+        ]
 
     def __str__(self):
         return self.nama_kegiatan
@@ -161,6 +177,14 @@ class PesanMasuk(models.Model):
         ordering = ["-waktu_kirim"]
         verbose_name = "pesan masuk"
         verbose_name_plural = "pesan masuk"
+        indexes = [
+            models.Index(fields=["-waktu_kirim"], name="pesan_waktu_kirim_idx"),
+            models.Index(
+                fields=["-waktu_kirim"],
+                name="pesan_belum_dibaca_idx",
+                condition=models.Q(sudah_dibaca=False),
+            ),
+        ]
 
     def __str__(self):
         return f"{self.subjek} — {self.nama}"

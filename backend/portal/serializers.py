@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from .models import (
@@ -17,7 +18,7 @@ class GambarAbsolutField(serializers.ImageField):
         if url.startswith("http"):  # object storage sudah memberi URL penuh
             return url
         if settings.PUBLIC_BASE_URL:
-            return f"{settings.PUBLIC_BASE_URL}{url}"
+            return f"{settings.PUBLIC_BASE_URL.rstrip('/')}{url}"
         request = self.context.get("request")
         return request.build_absolute_uri(url) if request else url
 
@@ -128,3 +129,72 @@ class PesanKelolaSerializer(serializers.ModelSerializer):
         model = PesanMasuk
         fields = ["id", "nama", "email", "subjek", "pesan", "waktu_kirim", "sudah_dibaca"]
         read_only_fields = fields
+
+
+class UserSerializer(serializers.ModelSerializer):
+    """Identitas pengguna yang sedang login (endpoint /api/auth/me/)."""
+
+    class Meta:
+        model = get_user_model()
+        fields = [
+            "id", "username", "email", "first_name", "last_name", "is_staff",
+        ]
+        read_only_fields = fields
+
+
+class LogoutSerializer(serializers.Serializer):
+    """Body untuk POST /api/auth/logout/."""
+
+    refresh = serializers.CharField()
+
+
+# ==========================================
+# SERIALIZER RESPONS UNTUK SCHEMA OPENAPI
+# ==========================================
+
+class KoordinatSerializer(serializers.Serializer):
+    lintang = serializers.FloatField()
+    bujur = serializers.FloatField()
+
+
+class JadwalShalatHarianSerializer(serializers.Serializer):
+    imsak = serializers.CharField()
+    subuh = serializers.CharField()
+    terbit = serializers.CharField()
+    dhuha = serializers.CharField()
+    dzuhur = serializers.CharField()
+    ashar = serializers.CharField()
+    maghrib = serializers.CharField()
+    isya = serializers.CharField()
+
+
+class JadwalShalatResponseSerializer(serializers.Serializer):
+    sumber = serializers.CharField(help_text="khgt_api atau kalkulasi_lokal")
+    tanggal = serializers.DateField()
+    lokasi = serializers.CharField()
+    koordinat = KoordinatSerializer()
+    zona_waktu = serializers.CharField()
+    jadwal = JadwalShalatHarianSerializer()
+
+
+class WhatsAppResponseSerializer(serializers.Serializer):
+    nomor = serializers.CharField()
+    nomor_format = serializers.CharField()
+    label = serializers.CharField()
+    pesan_awal = serializers.CharField()
+    wa_url = serializers.URLField()
+
+
+class KhgtResponseSerializer(serializers.Serializer):
+    sumber = serializers.CharField(help_text="khgt_api atau kalkulasi_cadangan")
+    standar = serializers.CharField()
+    tanggal_masehi = serializers.DateField()
+    masehi_formatted = serializers.CharField(required=False, allow_blank=True)
+    hari = serializers.CharField(required=False)
+    tanggal_hijriyah = serializers.CharField()
+    detail = serializers.DictField()
+
+
+class HealthResponseSerializer(serializers.Serializer):
+    status = serializers.CharField(help_text="ok atau error")
+    database = serializers.CharField(help_text="ok atau unavailable")

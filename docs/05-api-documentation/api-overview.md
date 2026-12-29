@@ -26,9 +26,11 @@ API menggunakan **JWT (JSON Web Token)** melalui Django REST Framework SimpleJWT
 | Endpoint | Method | Deskripsi | Autentikasi |
 |----------|--------|-----------|-------------|
 | `/api/auth/token/` | POST | Mendapatkan access dan refresh token | Tidak |
-| `/api/auth/token/refresh/` | POST | Refresh access token menggunakan refresh token | Tidak |
+| `/api/auth/token/refresh/` | POST | Refresh access token (dan rotasi refresh token) | Tidak |
+| `/api/auth/me/` | GET | Identitas pengguna yang sedang login | Bearer |
+| `/api/auth/logout/` | POST | Logout dan blacklist refresh token | Bearer |
 
-Setelah login, token disimpan di `sessionStorage` frontend dan dikirim dalam header `Authorization: Bearer <access_token>` untuk setiap request ke endpoint admin.
+Setelah login, token disimpan di frontend dan dikirim dalam header `Authorization: Bearer <access_token>` untuk setiap request ke endpoint admin. Refresh token berotasi: simpan refresh token baru yang dikembalikan endpoint refresh. Kontrak lengkap untuk frontend ada di [frontend-integration.md](frontend-integration.md).
 
 ## Endpoint Publik (Tanpa Autentikasi)
 
@@ -39,17 +41,13 @@ Setelah login, token disimpan di `sessionStorage` frontend dan dikirim dalam hea
 | `/api/layanan/` | GET | Daftar program dan layanan |
 | `/api/berita/` | GET | Daftar berita yang diterbitkan (dengan paginasi dan pencarian) |
 | `/api/berita/{slug}/` | GET | Detail berita berdasarkan slug |
-| `/api/agenda/` | GET | Daftar agenda kegiatan (dengan filter waktu) |
+| `/api/agenda/` | GET | Daftar agenda kegiatan (`?waktu=akan-datang\|selesai\|semua`, default `akan-datang`) |
 | `/api/tautan/` | GET | Daftar tautan terkait |
-| `/api/pesan/` | POST | Kirim pesan kontak baru |
+| `/api/pesan/` | POST | Kirim pesan kontak baru (throttled 100/jam) |
 | `/api/jadwal-shalat/` | GET | Jadwal shalat harian (dengan fallback lokal) |
 | `/api/khgt/` | GET | Kalender Hijriyah/Gregorian |
 | `/api/whatsapp/` | GET | Data kontak WhatsApp sekretariat |
-| `/api/profil-masjid/` | GET | Profil masjid dari Supabase |
-| `/api/berita-supabase/` | GET | Berita dari Supabase |
-| `/api/agenda-supabase/` | GET | Agenda dari Supabase |
-| `/api/program/` | GET | Program dari Supabase |
-| `/api/pesan-jamaah/` | GET | Pesan jamaah dari Supabase (hanya staff) |
+| `/health/` | GET | Healthcheck koneksi database (`200`/`503`) |
 
 ## Endpoint Admin (Memerlukan Autentikasi Staff)
 
@@ -71,18 +69,27 @@ Setelah login, token disimpan di `sessionStorage` frontend dan dikirim dalam hea
 
 ## Format Respons
 
-Semua respons API dalam format JSON. Contoh respons berhasil:
+Semua respons API dalam format JSON. Endpoint daftar menggunakan paginasi:
 
 ```json
 {
-  "id": 1,
-  "nama": "Pengurus Contoh",
-  "jabatan": "Ketua",
-  "periode": "2022–2027",
-  "foto": null,
-  "urutan": 0
+  "count": 1,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": 1,
+      "nama": "Pengurus Contoh",
+      "jabatan": "Ketua",
+      "periode": "2022–2027",
+      "foto": null,
+      "urutan": 0
+    }
+  ]
 }
 ```
+
+Query paginasi: `?page=<n>&page_size=<n>` (maks. 100; default 10, berita 6).
 
 Contoh respons error:
 
@@ -92,7 +99,20 @@ Contoh respons error:
 }
 ```
 
-with HTTP status code 401.
+dengan HTTP status code 401.
+
+## Cache Publik
+
+Respons endpoint publik `profil`, `pengurus`, `layanan`, `berita`, `agenda`,
+dan `tautan` di-cache selama `PUBLIC_API_CACHE_TTL` detik (default 60). Backend
+cache default LocMem; isi `CACHE_URL` (mis. Redis) untuk cache bersama antar
+worker.
+
+## Catatan Sumber Data
+
+Seluruh data aplikasi berasal dari model Django lokal (`portal`). Endpoint
+mirror Supabase lama (`/api/profil-masjid/`, `/api/berita-supabase/`,
+`/api/agenda-supabase/`, `/api/program/`, `/api/pesan-jamaah/`) telah dihapus.
 
 ---
 

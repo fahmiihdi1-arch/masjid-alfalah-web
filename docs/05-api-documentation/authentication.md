@@ -52,9 +52,49 @@ Autentikasi API menggunakan **JWT (JSON Web Token)** melalui `djangorestframewor
 
 ```json
 {
-  "access": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9..."
+  "access": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...",
+  "refresh": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9..."
 }
 ```
+
+Karena `ROTATE_REFRESH_TOKENS` dan `BLACKLIST_AFTER_ROTATION` aktif, refresh
+token lama langsung diblacklist dan frontend **wajib menyimpan refresh token
+baru** dari respons ini.
+
+### 3. Identitas Pengguna
+
+**Endpoint:** `GET /api/auth/me/`
+
+**Header:** `Authorization: Bearer <access_token>`
+
+**Response (200 OK):**
+
+```json
+{
+  "id": 1,
+  "username": "pengurus",
+  "email": "pengurus@example.com",
+  "first_name": "",
+  "last_name": "",
+  "is_staff": true
+}
+```
+
+### 4. Logout
+
+**Endpoint:** `POST /api/auth/logout/`
+
+**Header:** `Authorization: Bearer <access_token>`
+
+**Request Body:**
+
+```json
+{ "refresh": "<refresh_token>" }
+```
+
+**Response:** `204 No Content` jika berhasil (refresh token diblacklist).
+Mengembalikan `400 {"detail": "..."}` jika refresh token tidak valid, sudah
+kedaluwarsa, atau bukan milik pengguna yang login.
 
 ## Penyimpanan Token di Frontend
 
@@ -152,7 +192,9 @@ Dikonfigurasi di `backend/config/settings.py` baris 146-149:
 - Token disimpan di `sessionStorage` (tidak persists setelah tab ditutup).
 - Endpoint admin memerlukan `is_staff` status.
 - Throttling diterapkan pada endpoint pesan kontak (100 request/jam).
-- CSRF protection aktif untuk endpoint mutasi.
+- Endpoint berbasis JWT tidak memerlukan CSRF token; CSRF protection tetap
+  aktif untuk admin Django berbasis sesi.
+- Panduan integrasi lengkap untuk frontend: [frontend-integration.md](frontend-integration.md).
 
 ---
 
