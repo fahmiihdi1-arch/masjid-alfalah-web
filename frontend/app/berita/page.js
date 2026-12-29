@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ambilApi } from "@/lib/api";
+import { adaptHalamanBerita } from "@/lib/adapters/berita";
 import SplitHeading from "@/components/SplitHeading";
 import BeritaCard from "@/components/BeritaCard";
 
@@ -22,14 +23,13 @@ export default async function BeritaPage({ searchParams }) {
   const qs = query.toString();
 
   try {
-    const data = await ambilApi(`berita/${qs ? `?${qs}` : ""}`, { revalidate: 60 });
-    if (Array.isArray(data)) {
-      daftar = data;
-    } else {
-      daftar = data?.results || [];
-      hasNext = Boolean(data?.next);
-      hasPrev = Boolean(data?.previous) || page > 1;
-    }
+    const data = await ambilApi(`berita/${qs ? `?${qs}` : ""}`, {
+      revalidate: 60,
+    });
+    const halaman = adaptHalamanBerita(data);
+    daftar = halaman.items;
+    hasNext = halaman.hasNext;
+    hasPrev = halaman.hasPrev || page > 1;
   } catch {}
 
   const bangunTautan = (targetPage) => {

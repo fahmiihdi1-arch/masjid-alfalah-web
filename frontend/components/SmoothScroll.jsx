@@ -10,8 +10,11 @@ let lenisAktif = null;
 
 export default function SmoothScroll({ children }) {
   const pathname = usePathname();
+  const areaKelola =
+    pathname === "/kelola" || Boolean(pathname?.startsWith("/kelola/"));
 
   useEffect(() => {
+    if (areaKelola) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const lenis = new Lenis({ duration: 1.1, smoothWheel: true });
     lenisAktif = lenis;
@@ -24,14 +27,14 @@ export default function SmoothScroll({ children }) {
       lenis.destroy();
       lenisAktif = null;
     };
-  }, []);
+  }, [areaKelola]);
 
- useEffect(() => {
+  useEffect(() => {
     if (lenisAktif) lenisAktif.scrollTo(0, { immediate: true });
     else window.scrollTo(0, 0);
     const timer = setTimeout(() => ScrollTrigger.refresh(), 200);
     return () => clearTimeout(timer);
- }, [pathname]);
+  }, [pathname]);
 
- return children;
+  return children;
 }

@@ -344,3 +344,140 @@ class EndpointKelolaTests(BaseApiTests):
         self.assertEqual(kedua.status_code, status.HTTP_201_CREATED)
         self.assertEqual(pertama.data["slug"], "kajian-rutin")
         self.assertEqual(kedua.data["slug"], "kajian-rutin-2")
+
+    def test_semua_endpoint_kelola_butuh_staf(self):
+        endpoints = [
+            ("get", "/api/kelola/profil/"),
+            ("get", "/api/kelola/pengurus/"),
+            ("get", "/api/kelola/layanan/"),
+            ("get", "/api/kelola/tautan/"),
+            ("get", "/api/kelola/berita/"),
+            ("get", "/api/kelola/agenda/"),
+            ("get", "/api/kelola/pesan/"),
+        ]
+        for method, url in endpoints:
+            self.client.force_authenticate(user=None)
+            self.assertEqual(
+                getattr(self.client, method)(url).status_code,
+                status.HTTP_401_UNAUTHORIZED,
+                url,
+            )
+            self.client.force_authenticate(user=self.biasa)
+            self.assertEqual(
+                getattr(self.client, method)(url).status_code,
+                status.HTTP_403_FORBIDDEN,
+                url,
+            )
+            self.client.force_authenticate(user=self.staf)
+            self.assertIn(
+                getattr(self.client, method)(url).status_code,
+                (status.HTTP_200_OK, status.HTTP_404_NOT_FOUND),
+                url,
+            )
+
+    def test_kelola_profil_crud(self):
+        self.client.force_authenticate(user=self.staf)
+        self.assertEqual(
+            self.client.get("/api/kelola/profil/").status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+        payload = {
+            "nama": "Masjid Al-Falah",
+            "nama_singkat": "Al-Falah",
+            "tentang": "Masjid",
+            "alamat": "Baluwarti",
+            "misi": "Misi satu\nMisi dua",
+            "angka_1_label": "Jamaah",
+            "angka_1_nilai": "500",
+        }
+        dibuat = self.client.post("/api/kelola/profil/", payload, format="json")
+        self.assertEqual(dibuat.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(dibuat.data["misi"], "Misi satu\nMisi dua")
+        # Hanya boleh satu baris profil.
+        self.assertEqual(
+            self.client.post("/api/kelola/profil/", payload, format="json").status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        diubah = self.client.patch(
+            "/api/kelola/profil/", {"tagline": "Tagline baru"}, format="json"
+        )
+        self.assertEqual(diubah.status_code, status.HTTP_200_OK)
+        self.assertEqual(diubah.data["tagline"], "Tagline baru")
+        self.assertEqual(
+            self.client.delete("/api/kelola/profil/").status_code,
+            status.HTTP_204_NO_CONTENT,
+        )
+        self.assertFalse(Profil.objects.exists())
+
+    def test_kelola_pengurus_crud(self):
+        self.client.force_authenticate(user=self.staf)
+        payload = {
+            "nama": "Ahmad",
+            "jabatan": "Ketua",
+            "periode": "2022-2027",
+            "urutan": 1,
+        }
+        dibuat = self.client.post("/api/kelola/pengurus/", payload, format="json")
+        self.assertEqual(dibuat.status_code, status.HTTP_201_CREATED)
+        pk = dibuat.data["id"]
+        diubah = self.client.patch(
+            f"/api/kelola/pengurus/{pk}/", {"jabatan": "Ketua Umum"}, format="json"
+        )
+        self.assertEqual(diubah.status_code, status.HTTP_200_OK)
+        self.assertEqual(diubah.data["jabatan"], "Ketua Umum")
+        daftar = self.client.get("/api/kelola/pengurus/")
+        self.assertEqual(daftar.data["count"], 1)
+        self.assertEqual(
+            self.client.delete(f"/api/kelola/pengurus/{pk}/").status_code,
+            status.HTTP_204_NO_CONTENT,
+        )
+
+    def test_kelola_layanan_crud_dan_slug_otomatis(self):
+        self.client.force_authenticate(user=self.staf)
+        payload = {
+            "nama": "Kajian Rutin",
+            "ringkasan": "Ringkasan",
+            "deskripsi": "Deskripsi",
+            "urutan": 2,
+        }
+        dibuat = self.client.post("/api/kelola/layanan/", payload, format="json")
+        self.assertEqual(dibuat.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(dibuat.data["slug"], "kajian-rutin")
+        pk = dibuat.data["id"]
+        diubah = self.client.patch(
+            f"/api/kelola/layanan/{pk}/", {"ringkasan": "Baru"}, format="json"
+        )
+        self.assertEqual(diubah.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            self.client.delete(f"/api/kelola/layanan/{pk}/").status_code,
+            status.HTTP_204_NO_CONTENT,
+        )
+
+    def test_kelola_tautan_crud(self):
+        self.client.force_authenticate(user=self.staf)
+        dibuat = self.client.post(
+            "/api/kelola/tautan/",
+            {"nama": "Situs", "url": "https://example.com", "urutan": 1},
+            format="json",
+        )
+        self.assertEqual(dibuat.status_code, status.HTTP_201_CREATED)
+        pk = dibuat.data["id"]
+        diubah = self.client.patch(
+            f"/api/kelola/tautan/{pk}/", {"nama": "Situs Baru"}, format="json"
+        )
+        self.assertEqual(diubah.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            self.client.delete(f"/api/kelola/tautan/{pk}/").status_code,
+            status.HTTP_204_NO_CONTENT,
+        )
+
+    def test_kelola_pesan_bisa_dihapus(self):
+        pesan = PesanMasuk.objects.create(
+            nama="Jamaah", email="j@example.com", subjek="Tanya", pesan="Isi pesan"
+        )
+        self.client.force_authenticate(user=self.staf)
+        self.assertEqual(
+            self.client.delete(f"/api/kelola/pesan/{pesan.pk}/").status_code,
+            status.HTTP_204_NO_CONTENT,
+        )
+        self.assertFalse(PesanMasuk.objects.filter(pk=pesan.pk).exists())

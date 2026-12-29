@@ -9,7 +9,7 @@ from django.views.decorators.cache import cache_page
 from drf_spectacular.utils import extend_schema
 from rest_framework import filters, mixins, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
-from rest_framework.generics import RetrieveAPIView
+from rest_framework.generics import GenericAPIView, RetrieveAPIView
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -29,11 +29,14 @@ from .serializers import (
     BeritaKelolaSerializer,
     BeritaListSerializer,
     HealthResponseSerializer,
+    LayananKelolaSerializer,
     LayananSerializer,
     LogoutSerializer,
+    PengurusKelolaSerializer,
     PengurusSerializer,
     PesanKelolaSerializer,
     PesanSerializer,
+    ProfilKelolaSerializer,
     ProfilSerializer,
     TautanSerializer,
     UserSerializer,
@@ -147,10 +150,79 @@ class AgendaKelolaViewSet(viewsets.ModelViewSet):
     permission_classes = [IsStaffUser]
 
 
+class ProfilKelolaView(GenericAPIView):
+    """Kelola satu-satunya objek profil (CRUD) khusus staf."""
+
+    serializer_class = ProfilKelolaSerializer
+    permission_classes = [IsStaffUser]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def _profil(self):
+        profil = Profil.objects.first()
+        if profil is None:
+            raise Http404("Profil belum diisi.")
+        return profil
+
+    def get(self, request):
+        return Response(self.get_serializer(self._profil()).data)
+
+    def post(self, request):
+        if Profil.objects.exists():
+            return Response(
+                {"detail": "Profil sudah ada. Gunakan PATCH atau PUT untuk mengubah."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    def patch(self, request):
+        serializer = self.get_serializer(
+            self._profil(), data=request.data, partial=True
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    def put(self, request):
+        serializer = self.get_serializer(self._profil(), data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    def delete(self, request):
+        self._profil().delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PengurusKelolaViewSet(viewsets.ModelViewSet):
+    queryset = Pengurus.objects.all()
+    serializer_class = PengurusKelolaSerializer
+    permission_classes = [IsStaffUser]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+
+class LayananKelolaViewSet(viewsets.ModelViewSet):
+    queryset = Layanan.objects.all()
+    serializer_class = LayananKelolaSerializer
+    permission_classes = [IsStaffUser]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+
+class TautanKelolaViewSet(viewsets.ModelViewSet):
+    queryset = TautanTerkait.objects.all()
+    serializer_class = TautanSerializer
+    permission_classes = [IsStaffUser]
+
+
 class PesanKelolaViewSet(
-    mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.DestroyModelMixin,
+    viewsets.GenericViewSet,
 ):
-    """Pesan masuk: hanya dibaca dan ditandai sudah dibaca (tidak bisa dibuat/diubah)."""
+    """Pesan masuk: dibaca, ditandai sudah dibaca, atau dihapus (tidak dibuat/diubah)."""
 
     queryset = PesanMasuk.objects.all()
     serializer_class = PesanKelolaSerializer

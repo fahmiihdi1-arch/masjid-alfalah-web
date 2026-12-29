@@ -49,8 +49,35 @@ class ProfilSerializer(serializers.ModelSerializer):
         return [a for a in angka if a["label"] and a["nilai"]]
 
 
+class ProfilKelolaSerializer(serializers.ModelSerializer):
+    """Untuk dashboard pengurus: baca/tulis seluruh data profil."""
+
+    gambar_utama = GambarAbsolutField(required=False, allow_null=True)
+    jenis_label = serializers.CharField(source="get_jenis_display", read_only=True)
+
+    class Meta:
+        model = Profil
+        fields = [
+            "nama", "nama_singkat", "jenis", "jenis_label", "organisasi_induk",
+            "tagline", "tentang", "sejarah", "visi", "misi", "alamat", "telepon",
+            "email", "jam_layanan", "gambar_utama", "angka_1_label",
+            "angka_1_nilai", "angka_2_label", "angka_2_nilai", "angka_3_label",
+            "angka_3_nilai",
+        ]
+
+
 class PengurusSerializer(serializers.ModelSerializer):
     foto = GambarAbsolutField(read_only=True)
+
+    class Meta:
+        model = Pengurus
+        fields = ["id", "nama", "jabatan", "periode", "foto", "urutan"]
+
+
+class PengurusKelolaSerializer(serializers.ModelSerializer):
+    """Untuk dashboard pengurus: bisa unggah/ganti foto pengurus."""
+
+    foto = GambarAbsolutField(required=False, allow_null=True)
 
     class Meta:
         model = Pengurus
@@ -63,6 +90,17 @@ class LayananSerializer(serializers.ModelSerializer):
     class Meta:
         model = Layanan
         fields = ["id", "nama", "slug", "ringkasan", "deskripsi", "gambar", "urutan"]
+
+
+class LayananKelolaSerializer(serializers.ModelSerializer):
+    """Untuk dashboard pengurus: bisa unggah/ganti gambar layanan."""
+
+    gambar = GambarAbsolutField(required=False, allow_null=True)
+
+    class Meta:
+        model = Layanan
+        fields = ["id", "nama", "slug", "ringkasan", "deskripsi", "gambar", "urutan"]
+        read_only_fields = ["slug"]
 
 
 class BeritaListSerializer(serializers.ModelSerializer):

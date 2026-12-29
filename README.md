@@ -134,7 +134,11 @@ Swagger interaktif tersedia di `/api/docs/` dan schema OpenAPI di
 | `POST /api/auth/logout/` | Logout & blacklist refresh token |
 | `/api/kelola/berita/` | CRUD berita (termasuk draf, unggah gambar) |
 | `/api/kelola/agenda/` | CRUD agenda |
-| `/api/kelola/pesan/` | Daftar/detail pesan masuk |
+| `/api/kelola/profil/` | Baca/buat/ubah/hapus profil organisasi (satu objek) |
+| `/api/kelola/pengurus/` | CRUD pengurus (unggah foto) |
+| `/api/kelola/layanan/` | CRUD program & layanan (unggah gambar) |
+| `/api/kelola/tautan/` | CRUD tautan terkait |
+| `/api/kelola/pesan/` | Daftar/detail/hapus pesan masuk |
 | `POST /api/kelola/pesan/<id>/tandai-dibaca/` | Tandai pesan sudah dibaca |
 
 > Catatan: seluruh data aplikasi menggunakan model Django lokal sebagai
@@ -158,6 +162,25 @@ Swagger interaktif tersedia di `/api/docs/` dan schema OpenAPI di
 - **Deploy**: saat `DJANGO_DEBUG=False` aktifkan `SECURE_SSL_REDIRECT` dan atur
   `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`,
   `PUBLIC_BASE_URL` sesuai domain produksi.
+
+## Deploy Frontend ke Vercel
+
+1. Impor repositori ini di Vercel dan atur **Root Directory** ke `frontend`
+   (framework terdeteksi otomatis sebagai Next.js).
+2. Tambahkan environment variable di Project Settings → Environment Variables:
+   - `NEXT_PUBLIC_API_URL` = URL publik API Django, mis.
+     `https://api.domainanda.id/api` (wajib, dipakai browser).
+   - `API_INTERNAL_URL` = opsional, mis. URL API untuk SSR; jika kosong memakai
+     `NEXT_PUBLIC_API_URL`.
+3. Di backend, tambahkan domain Vercel ke `ALLOWED_HOSTS` (bila diperlukan),
+   `CORS_ALLOWED_ORIGINS` (mis. `https://nama-proyek.vercel.app`), dan
+   `CSRF_TRUSTED_ORIGINS`. Isi `PUBLIC_BASE_URL` dengan URL publik backend agar
+   URL gambar absolut mengarah ke host yang benar.
+4. Pastikan `frontend` memiliki `frontend/.env.example` sebagai acuan; jangan
+   commit `.env.local` atau kredensial.
+5. Deploy. Halaman publik di-cache dengan revalidasi (ISR) sesuai konfigurasi
+   `fetch`; dashboard `/kelola` berjalan di sisi klien dengan JWT di
+   `sessionStorage` dan verifikasi staf melalui `/api/auth/me/`.
 
 ## Keamanan
 

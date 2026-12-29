@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { ambilApi } from "@/lib/api";
 import { urlGambar } from "@/lib/media";
+import { adaptProfil } from "@/lib/adapters/profil";
+import { adaptHalamanBerita } from "@/lib/adapters/berita";
+import { adaptHalamanAgenda } from "@/lib/adapters/agenda";
+import { adaptHalamanLayanan } from "@/lib/adapters/konten";
 import SplitHeading from "@/components/SplitHeading";
 import HeroVantaSlide from "@/components/HeroVantaSlide";
 import BarisJadwalKhgt from "@/components/BarisJadwalKhgt";
@@ -10,35 +14,33 @@ import AgendaCard from "@/components/AgendaCard";
 
 export default async function BerandaPage() {
   let profil = null;
-  let statistik = [];
   let layanan = [];
   let berita = [];
   let agenda = [];
 
   try {
-    profil = await ambilApi("profil/", { revalidate: 120 });
+    profil = adaptProfil(await ambilApi("profil/", { revalidate: 120 }));
   } catch {}
 
   try {
-    const dataStat = await ambilApi("statistik/", { revalidate: 120 });
-    statistik = Array.isArray(dataStat) ? dataStat : dataStat?.results || [];
+    const dataLayanan = await ambilApi("layanan/?page_size=3", {
+      revalidate: 120,
+    });
+    layanan = adaptHalamanLayanan(dataLayanan).items.slice(0, 3);
   } catch {}
 
   try {
-    const dataLayanan = await ambilApi("layanan/", { revalidate: 120 });
-    layanan = Array.isArray(dataLayanan) ? dataLayanan : dataLayanan?.results || [];
+    const dataBerita = await ambilApi("berita/?page_size=3", {
+      revalidate: 60,
+    });
+    berita = adaptHalamanBerita(dataBerita).items.slice(0, 3);
   } catch {}
 
   try {
-    const dataBerita = await ambilApi("berita/?page_size=3", { revalidate: 60 });
-    const daftarBerita = Array.isArray(dataBerita) ? dataBerita : dataBerita?.results || [];
-    berita = daftarBerita.slice(0, 3);
-  } catch {}
-
-  try {
-    const dataAgenda = await ambilApi("agenda/", { revalidate: 60 });
-    const daftarAgenda = Array.isArray(dataAgenda) ? dataAgenda : dataAgenda?.results || [];
-    agenda = daftarAgenda.slice(0, 3);
+    const dataAgenda = await ambilApi("agenda/?page_size=3", {
+      revalidate: 60,
+    });
+    agenda = adaptHalamanAgenda(dataAgenda).items.slice(0, 3);
   } catch {}
 
   const namaMasjid = profil?.nama || "Masjid Al-Falah";
@@ -47,26 +49,30 @@ export default async function BerandaPage() {
     "Pusat ibadah, dakwah, pendidikan Islam, dan pemberdayaan jamaah.";
 
   const fotosHero = [
-    ...(profil?.foto_hero ? [urlGambar(profil.foto_hero)] : []),
+    ...(profil?.gambarUtama ? [urlGambar(profil.gambarUtama)] : []),
     "/images/foto1.png",
     "/images/foto2.png",
     "/images/foto3.png",
   ];
+
+  const statistik = profil?.angkaPenting || [];
 
   return (
     <>
       {/* 1. Blok Hero (Slideshow Gradasi Foto) */}
       <HeroVantaSlide fotos={fotosHero}>
         <div className="wadah">
-          <p className="hero-label">{profil?.nama_singkat || "PORTAL RESMI MASJID"}</p>
+          <p className="hero-label">
+            {profil?.namaSingkat || "PORTAL RESMI MASJID"}
+          </p>
           <SplitHeading text={namaMasjid} as="h1" scrub={false} className="hero-judul" />
           <p className="hero-tagline">{tagline}</p>
           <div className="hero-aksi">
-            <Link href="/agenda" className="tombol">
-              Lihat Agenda
+            <Link href="/jadwal-sholat" className="tombol">
+              Jadwal Sholat
             </Link>
-            <Link href="/layanan" className="tombol tombol-garis">
-              Program Masjid
+            <Link href="/agenda" className="tombol tombol-garis">
+              Lihat Agenda
             </Link>
           </div>
         </div>
@@ -80,7 +86,7 @@ export default async function BerandaPage() {
         <div className="wadah">
           <div className="angka">
             {statistik.map((item, i) => (
-              <div key={item.id || i} className="angka-kartu">
+              <div key={`${item.label}-${i}`} className="angka-kartu">
                 <strong>{item.nilai}</strong>
                 <span>{item.label}</span>
               </div>
@@ -93,7 +99,14 @@ export default async function BerandaPage() {
       <section className="bagian">
         <div className="wadah">
           <div className="bagian-kepala fitur-kepala">
-            <div style={{ display: "flex", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "1rem",
+                flexWrap: "wrap",
+              }}
+            >
               <LottieFiturPelan kecepatan={0.45} />
               <div>
                 <SplitHeading text="Fitur & Program Utama" as="h2" />
@@ -107,11 +120,12 @@ export default async function BerandaPage() {
 
           {layanan.length > 0 ? (
             <div className="grid">
-              {layanan.slice(0, 3).map((item, idx) => (
-                <div key={item.id || idx} className="kartu kartu-isi">
-                  <h3>{item.nama || item.judul}</h3>
-                  {item.jadwal && <p className="meta">Jadwal: {item.jadwal}</p>}
-                  {item.deskripsi && <p style={{ marginBottom: 0 }}>{item.deskripsi}</p>}
+              {layanan.map((item) => (
+                <div key={item.id} className="kartu kartu-isi">
+                  <h3>{item.nama}</h3>
+                  <p style={{ marginBottom: 0 }}>
+                    {item.ringkasan || item.deskripsi}
+                  </p>
                 </div>
               ))}
             </div>

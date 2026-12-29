@@ -10,8 +10,8 @@ berada di bawah base URL `/api` (kecuali `/health/` dan `/media/...`).
 
 | Variabel | Contoh | Keterangan |
 |----------|--------|------------|
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8000/api` | Dipakai browser (client component). Harus bisa diakses publik. |
-| `API_INTERNAL_URL` | `http://api:8000/api` (Docker) / `http://127.0.0.1:8000/api` | Dipakai server component / SSR di dalam jaringan internal. |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8000/api` | Dipakai browser (client component). Harus bisa diakses publik. Boleh diisi dengan atau tanpa akhiran `/api`. Nama lama `NEXT_PUBLIC_API_BASE_URL` tetap didukung. |
+| `API_INTERNAL_URL` | `http://api:8000/api` (Docker) / `http://127.0.0.1:8000/api` | Dipakai server component / SSR di dalam jaringan internal. Nama lama `API_BASE_URL` tetap didukung. |
 
 Di backend, isi `PUBLIC_BASE_URL` (mis. `http://localhost:8000` saat lokal,
 `https://api.domainanda.id` saat produksi) agar URL gambar yang dikembalikan
@@ -281,8 +281,41 @@ keterangan` (`keterangan` boleh kosong).
 
 - `GET` list (paginasi) dan `GET /{id}/` detail.
 - `POST /api/kelola/pesan/{id}/tandai-dibaca/` menandai `sudah_dibaca=true`.
+- `DELETE /api/kelola/pesan/{id}/` menghapus pesan.
 - Field: `id, nama, email, subjek, pesan, waktu_kirim, sudah_dibaca` (semua
-  read-only; tidak ada create/update/delete).
+  read-only; tidak ada create/update).
+
+### 5.4 Profil — `/api/kelola/profil/`
+
+Objek tunggal profil organisasi khusus staf:
+
+- `GET` mengambil profil lengkap; `404` jika profil belum ada.
+- `POST` membuat profil (hanya boleh satu baris; jika sudah ada -> `400`).
+- `PATCH` / `PUT` memperbarui profil (`multipart/form-data` bila mengganti
+  `gambar_utama`).
+- `DELETE` menghapus profil.
+- Field: `nama, nama_singkat, jenis, jenis_label, organisasi_induk, tagline,
+  tentang, sejarah, visi, misi, alamat, telepon, email, jam_layanan,
+  gambar_utama, angka_1_label, angka_1_nilai, angka_2_label, angka_2_nilai,
+  angka_3_label, angka_3_nilai`.
+- `misi` berupa teks satu misi per baris (berbeda dari endpoint publik yang
+  mengembalikan array); `jenis_label` read-only.
+
+### 5.5 Pengurus — `/api/kelola/pengurus/` dan `/api/kelola/pengurus/{id}/`
+
+CRUD penuh berdasarkan `id`. Field: `id, nama, jabatan, periode, foto, urutan`.
+`foto` dapat diunggah lewat `multipart/form-data` dan boleh null.
+
+### 5.6 Program & Layanan — `/api/kelola/layanan/` dan `/api/kelola/layanan/{id}/`
+
+CRUD penuh berdasarkan `id`. Field: `id, nama, slug, ringkasan, deskripsi,
+gambar, urutan`. `slug` read-only (dibuat otomatis dari `nama`, unik); `gambar`
+dapat diunggah lewat `multipart/form-data`.
+
+### 5.7 Tautan Terkait — `/api/kelola/tautan/` dan `/api/kelola/tautan/{id}/`
+
+CRUD penuh berdasarkan `id`. Field: `id, nama, url, urutan` (`url` harus URL
+valid).
 
 ## 6. Operasional
 

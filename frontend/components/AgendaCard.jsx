@@ -1,39 +1,49 @@
+import Link from "next/link";
 import AnimatedCard from "./AnimatedCard";
+import { formatTanggal, formatJam } from "@/lib/format";
 
 export default function AgendaCard({ agenda, index = 0 }) {
-  const waktu = agenda.waktu_mulai ? new Date(agenda.waktu_mulai) : null;
-  const tanggalFormatted = waktu
-    ? waktu.toLocaleDateString("id-ID", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
-    : "";
-  const jamFormatted = waktu
-    ? waktu.toLocaleTimeString("id-ID", {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "";
+  const tanggalFormatted = formatTanggal(agenda.tanggalMulai, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  const jamFormatted = formatJam(agenda.tanggalMulai);
 
   return (
     <AnimatedCard index={index} className="kartu">
-      <div className="kartu-isi">
-        {(tanggalFormatted || jamFormatted) && (
-          <p className="meta">
-            {tanggalFormatted}
-            {jamFormatted ? ` · ${jamFormatted} WIB` : ""}
-          </p>
-        )}
-        <h3>{agenda.nama_kegiatan}</h3>
-        {agenda.tempat && (
-          <p className="meta" style={{ marginBottom: "0.5rem" }}>
-            Tempat: {agenda.tempat}
-          </p>
-        )}
-        {agenda.keterangan && <p style={{ marginBottom: 0 }}>{agenda.keterangan}</p>}
-      </div>
+      <Link href={`/agenda/${agenda.id}`} className="kartu-tautan">
+        <div className="kartu-isi">
+          <div className="kartu-meta-baris">
+            {(tanggalFormatted || jamFormatted) && (
+              <p className="meta" style={{ marginBottom: 0 }}>
+                {tanggalFormatted}
+                {jamFormatted ? ` · ${jamFormatted} WIB` : ""}
+              </p>
+            )}
+            <span
+              className={`lencana ${agenda.isSelesai ? "" : "lencana-terbit"}`}
+            >
+              {agenda.isSelesai ? "Selesai" : "Akan Datang"}
+            </span>
+          </div>
+
+          <h3>{agenda.judul}</h3>
+
+          {agenda.lokasi && (
+            <p className="meta" style={{ marginBottom: "0.5rem" }}>
+              Tempat: {agenda.lokasi}
+            </p>
+          )}
+
+          {agenda.deskripsi && (
+            <p style={{ marginBottom: 0 }}>{agenda.deskripsi}</p>
+          )}
+
+          <span className="kartu-tautan-detail">Lihat detail &rarr;</span>
+        </div>
+      </Link>
     </AnimatedCard>
   );
 }
