@@ -1,5 +1,7 @@
 # UI Design System — Sistem Desain Antarmuka
 
+> **Catatan:** Dokumen ini berisi dokumentasi implementasi teknis CSS yang sudah ada. Untuk spesifikasi desain UI/UX terbaru (warna, tipografi, layout, komponen, animasi, responsivitas, aksesibilitas, dan kinerja), silakan merujuk ke **[Design System Dokumentasi](../design-system/README.md)**. Dokumen design system adalah pedoman utama untuk pengembangan antarmuka lanjutan.
+
 ## Ringkasan
 
 Sistem desain Website Profil Masjid Al-Falah Baluwarti menggunakan pendekatan CSS custom dengan variabel warna, tanpa CSS framework seperti Tailwind atau Bootstrap. Styling didefinisikan di `frontend/app/globals.css`.

@@ -8,16 +8,18 @@ import {
   hapusToken,
   logoutPengurus,
 } from "@/lib/auth";
+import Ikon from "./Ikon";
+import { PenggunaKelolaContext } from "./PenggunaKelolaContext";
 
 const MENU = [
-  { href: "/kelola", label: "Dashboard", tepat: true },
-  { href: "/kelola/berita", label: "Berita" },
-  { href: "/kelola/agenda", label: "Agenda" },
-  { href: "/kelola/profil", label: "Profil Masjid" },
-  { href: "/kelola/pengurus", label: "Pengurus" },
-  { href: "/kelola/layanan", label: "Program & Layanan" },
-  { href: "/kelola/tautan", label: "Tautan Terkait" },
-  { href: "/kelola/pesan", label: "Pesan Masuk" },
+  { href: "/kelola", label: "Dashboard", ikon: "dashboard", tepat: true },
+  { href: "/kelola/berita", label: "Berita", ikon: "berita" },
+  { href: "/kelola/agenda", label: "Agenda", ikon: "agenda" },
+  { href: "/kelola/profil", label: "Profil Masjid", ikon: "profil" },
+  { href: "/kelola/pengurus", label: "Pengurus", ikon: "pengurus" },
+  { href: "/kelola/layanan", label: "Program & Layanan", ikon: "layanan" },
+  { href: "/kelola/tautan", label: "Tautan Terkait", ikon: "tautan" },
+  { href: "/kelola/pesan", label: "Pesan Masuk", ikon: "pesan" },
 ];
 
 function menuAktif(pathname, item) {
@@ -62,12 +64,16 @@ export default function KelolaShell({ children }) {
     };
   }, [halamanLogin, router]);
 
-  if (halamanLogin) return <>{children}</>;
+  useEffect(() => {
+    if (!sidebarBuka) return undefined;
+    const tanganiTombol = (event) => {
+      if (event.key === "Escape") setSidebarBuka(false);
+    };
+    window.addEventListener("keydown", tanganiTombol);
+    return () => window.removeEventListener("keydown", tanganiTombol);
+  }, [sidebarBuka]);
 
-  const namaPengguna =
-    [pengguna?.first_name, pengguna?.last_name].filter(Boolean).join(" ") ||
-    pengguna?.username ||
-    "Pengurus";
+  if (halamanLogin) return <>{children}</>;
 
   const handleKeluar = async () => {
     if (keluarProses) return;
@@ -80,26 +86,42 @@ export default function KelolaShell({ children }) {
   if (memeriksa || !pengguna) {
     return (
       <div className="kelola-memuat" role="status">
-        <p>Memeriksa sesi pengurus...</p>
+        <span className="kelola-spinner" aria-hidden="true" />
+        <p>Memeriksa sesi pengurus…</p>
       </div>
     );
   }
 
   return (
     <div className="kelola-shell">
+      <a href="#konten-kelola" className="kelola-skip">
+        Lewati ke konten utama
+      </a>
+
       <header className="kelola-topbar">
         <button
           type="button"
-          className="tombol tombol-kecil tombol-garis-hijau"
+          className="kelola-menu-tombol"
           aria-expanded={sidebarBuka}
           aria-controls="sidebar-kelola"
+          aria-label={sidebarBuka ? "Tutup menu navigasi" : "Buka menu navigasi"}
           onClick={() => setSidebarBuka((nilai) => !nilai)}
         >
-          {sidebarBuka ? "Tutup Menu" : "Menu"}
+          <Ikon nama={sidebarBuka ? "tutup" : "menu"} ukuran={21} />
         </button>
-        <strong>Dashboard Pengurus</strong>
-        <Link href="/" className="kelola-topbar-tautan">
-          Lihat situs
+
+        <Link href="/kelola" className="kelola-topbar-merek">
+          <strong>Masjid Al-Falah</strong>
+          <span>Dashboard Pengurus</span>
+        </Link>
+
+        <Link
+          href="/"
+          className="kelola-topbar-tautan"
+          aria-label="Lihat situs publik"
+        >
+          <Ikon nama="globe" ukuran={17} />
+          <span>Lihat situs</span>
         </Link>
       </header>
 
@@ -108,48 +130,71 @@ export default function KelolaShell({ children }) {
         className={`kelola-sidebar ${sidebarBuka ? "buka" : ""}`}
         aria-label="Navigasi dashboard pengurus"
       >
-        <div className="kelola-merek">
-          <Link href="/kelola" className="kelola-merek-judul">
-            Masjid Al-Falah
-          </Link>
-          <span>Panel Pengurus</span>
-        </div>
+        <Link
+          href="/kelola"
+          className="kelola-merek"
+          aria-label="Dashboard Pengurus Masjid Al-Falah"
+          data-tooltip="Dashboard"
+          onClick={() => setSidebarBuka(false)}
+        >
+          <Ikon nama="masjid" ukuran={24} />
+          <span className="kelola-merek-teks">
+            <strong>Masjid Al-Falah</strong>
+            <span>Panel Pengurus</span>
+          </span>
+        </Link>
 
-        <nav className="kelola-nav">
+        <nav className="kelola-nav" aria-label="Menu utama dashboard">
           {MENU.map((item) => {
             const aktif = menuAktif(pathname, item);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={aktif ? "aktif" : ""}
+                className={`kelola-nav-item ${aktif ? "aktif" : ""}`}
+                aria-label={item.label}
                 aria-current={aktif ? "page" : undefined}
+                data-tooltip={item.label}
                 onClick={() => setSidebarBuka(false)}
               >
-                {item.label}
+                <span className="kelola-nav-ikon">
+                  <Ikon nama={item.ikon} ukuran={20} />
+                </span>
+                <span className="kelola-nav-label">{item.label}</span>
               </Link>
             );
           })}
         </nav>
 
-        <div className="kelola-pengguna">
-          <div className="kelola-pengguna-info">
-            <strong>{namaPengguna}</strong>
-            <span>{pengguna?.email || pengguna?.username}</span>
-          </div>
-          <div className="kelola-pengguna-aksi">
-            <Link href="/" className="tombol tombol-kecil tombol-garis-putih">
-              Lihat Situs
-            </Link>
-            <button
-              type="button"
-              onClick={handleKeluar}
-              disabled={keluarProses}
-              className="tombol tombol-kecil tombol-bahaya"
-            >
-              {keluarProses ? "Keluar..." : "Keluar"}
-            </button>
-          </div>
+        <div className="kelola-aksi-bawah">
+          <Link
+            href="/"
+            className="kelola-ikon-tombol"
+            aria-label="Lihat situs publik"
+            data-tooltip="Lihat situs publik"
+            onClick={() => setSidebarBuka(false)}
+          >
+            <Ikon nama="globe" ukuran={19} />
+            <span className="kelola-ikon-label">Lihat situs</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={handleKeluar}
+            disabled={keluarProses}
+            className="kelola-ikon-tombol kelola-ikon-keluar"
+            aria-label={keluarProses ? "Sedang keluar" : "Keluar dari dashboard"}
+            data-tooltip="Keluar"
+          >
+            <Ikon
+              nama={keluarProses ? "loader" : "logout"}
+              ukuran={19}
+              className={keluarProses ? "ikon-putar" : ""}
+            />
+            <span className="kelola-ikon-label">
+              {keluarProses ? "Keluar…" : "Keluar"}
+            </span>
+          </button>
         </div>
       </aside>
 
@@ -162,7 +207,11 @@ export default function KelolaShell({ children }) {
         />
       )}
 
-      <main className="kelola-konten">{children}</main>
+      <main id="konten-kelola" className="kelola-konten" tabIndex={-1}>
+        <PenggunaKelolaContext.Provider value={pengguna}>
+          {children}
+        </PenggunaKelolaContext.Provider>
+      </main>
     </div>
   );
 }
