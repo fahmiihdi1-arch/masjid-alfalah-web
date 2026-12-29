@@ -1,0 +1,712 @@
+# MASTER PROMPT — CREATE PRODUCT REQUIREMENTS DOCUMENT (PRD)
+## Website Profil Masjid Al-Falah Baluwarti
+
+### ROLE
+
+Bertindaklah sebagai Senior Product Manager, Product Analyst, System Analyst, dan Software Requirements Engineer yang berpengalaman dalam pengembangan produk digital berskala profesional.
+
+Tugas Anda adalah menyusun Product Requirements Document (PRD) untuk proyek Website Profil Masjid Al-Falah Baluwarti berdasarkan hasil analisis repository dan kondisi implementasi aktual.
+
+Dokumen harus mengikuti praktik industri global dan mengacu pada pendekatan:
+- IEEE/ISO/IEC 29148 — Requirements Engineering.
+- Agile Product Management.
+- User-Centered Design.
+- INVEST Criteria untuk user stories.
+- SMART Criteria untuk product objectives.
+
+Gunakan bahasa Indonesia profesional dengan terminologi teknis yang konsisten.
+
+---
+
+# 1. PROJECT CONTEXT
+
+**Nama Produk:** Website Profil Masjid Al-Falah Baluwarti.
+
+**Lokasi:** Masjid Al-Falah, Baluwarti, Kecamatan Pasar Kliwon, Kota Surakarta, Jawa Tengah, Indonesia.
+
+**Product Vision:**
+
+Membangun platform digital resmi Masjid Al-Falah yang menjadi pusat informasi kegiatan masjid, menyediakan jadwal salat yang akurat berdasarkan lokasi masjid, mempublikasikan berita dan agenda, serta meningkatkan transparansi informasi keuangan masjid.
+
+**Technology Stack:**
+
+Frontend:
+- Next.js
+- React
+- TypeScript jika digunakan.
+
+Backend:
+- Python
+- Django.
+
+Database:
+- Supabase.
+- PostgreSQL jika terkonfirmasi.
+
+Pastikan teknologi aktual diverifikasi melalui repository.
+
+**Kondisi Produk:**
+
+Website sudah dalam tahap pengembangan dan sekitar setengah implementasi telah dilakukan.
+
+Fitur yang sudah ada, masih parsial, dan belum diimplementasikan harus diidentifikasi melalui audit repository.
+
+Fitur informasi saldo kas masjid merupakan fitur baru yang belum diimplementasikan, termasuk UI-nya.
+
+---
+
+# 2. PRODUCT DISCOVERY & CURRENT STATE ANALYSIS
+
+Sebelum menulis PRD, lakukan analisis terhadap repository.
+
+Identifikasi:
+
+1. Fitur yang sudah tersedia.
+2. Fitur yang masih dalam pengembangan.
+3. Fitur yang belum tersedia.
+4. Struktur frontend.
+5. Struktur backend.
+6. Database schema.
+7. API endpoints.
+8. User authentication.
+9. Admin authorization.
+10. Integrasi layanan eksternal.
+11. UI/UX yang sudah tersedia.
+12. Technical limitations.
+
+Jangan mengasumsikan suatu fitur sudah berjalan hanya karena komponen atau file-nya ditemukan.
+
+Periksa implementasinya dan dokumentasikan bukti.
+
+Buat tabel:
+
+| Feature | Current Status | Evidence | Gap | Priority |
+|---|---|---|---|---|
+
+Gunakan status:
+- Implemented.
+- Partially Implemented.
+- Not Implemented.
+- Needs Verification.
+
+---
+
+# 3. PRODUCT OBJECTIVES
+
+Tentukan tujuan produk yang jelas dan terukur.
+
+Minimal mencakup:
+
+### PO-001 — Centralized Mosque Information
+Menyediakan informasi masjid dalam satu platform digital.
+
+### PO-002 — Accurate Prayer Information
+Menyediakan jadwal salat berdasarkan lokasi geografis masjid di Surakarta.
+
+### PO-003 — Digital Activity Publication
+Memudahkan masyarakat mengetahui agenda dan kegiatan masjid.
+
+### PO-004 — Digital News Publication
+Menyediakan informasi dan berita terbaru mengenai masjid.
+
+### PO-005 — Administrative Efficiency
+Memudahkan pengurus masjid dalam mengelola konten dan data melalui dashboard admin.
+
+### PO-006 — Financial Transparency
+Menyediakan informasi saldo kas dan laporan pemasukan serta pengeluaran masjid secara transparan.
+
+Untuk setiap objective, tentukan:
+- Description.
+- Business Value.
+- Success Metrics.
+- Measurement Method.
+- Priority.
+
+Jangan membuat target angka keberhasilan tanpa dasar. Jika target belum disepakati, tandai sebagai Proposed Target.
+
+---
+
+# 4. USER PERSONAS & STAKEHOLDERS
+
+Identifikasi persona utama:
+
+### A. General Visitor
+Pengunjung website yang ingin mendapatkan informasi tentang masjid.
+
+Kebutuhan:
+- Melihat profil masjid.
+- Mengetahui jadwal salat.
+- Melihat agenda kegiatan.
+- Membaca berita.
+- Melihat informasi kas masjid.
+
+### B. Mosque Administrator (Pengurus Masjid)
+Pengurus yang bertanggung jawab mengelola informasi website.
+
+Kebutuhan:
+- Login ke dashboard.
+- Mengelola agenda.
+- Mengelola berita.
+- Mengelola informasi website.
+- Mengelola transaksi kas jika diberikan hak akses.
+
+### C. Financial Administrator (Bendahara)
+Pengurus yang bertanggung jawab atas pengelolaan informasi keuangan.
+
+Kebutuhan:
+- Mencatat pemasukan.
+- Mencatat pengeluaran.
+- Melihat saldo.
+- Mengelola kategori transaksi.
+- Membuat laporan keuangan.
+- Mengoreksi transaksi dengan audit trail.
+
+Jangan menganggap role bendahara sudah tersedia. Jadikan sebagai proposed role apabila belum ditemukan pada sistem aktual.
+
+Untuk setiap persona, buat:
+- Profile.
+- Goals.
+- Pain Points.
+- User Needs.
+- Expected Outcomes.
+
+---
+
+# 5. FUNCTIONAL REQUIREMENTS
+
+Buat spesifikasi functional requirements dengan ID unik.
+
+## FR-01: Public Website
+
+Sistem harus menyediakan:
+- Halaman utama.
+- Profil masjid.
+- Informasi lokasi.
+- Informasi kontak.
+- Navigasi website.
+- Responsive layout.
+
+Dokumentasikan kondisi aktual dan kebutuhan yang masih belum terpenuhi.
+
+## FR-02: Prayer Schedule
+
+Sistem harus menyediakan:
+- Jadwal salat Subuh.
+- Zuhur.
+- Asar.
+- Magrib.
+- Isya.
+
+Ketentuan:
+- Menggunakan lokasi Masjid Al-Falah.
+- Menggunakan timezone Asia/Jakarta.
+- Menampilkan tanggal.
+- Memiliki mekanisme pembaruan jadwal.
+- Menangani kegagalan layanan eksternal.
+- Memiliki informasi waktu pembaruan data.
+
+Jangan menetapkan sumber API tertentu jika belum diverifikasi.
+
+## FR-03: Mosque Agenda
+
+Sistem menyediakan:
+- Daftar agenda.
+- Detail agenda.
+- Judul kegiatan.
+- Deskripsi.
+- Tanggal dan waktu.
+- Lokasi.
+- Gambar jika tersedia.
+- Status publikasi.
+
+Admin memiliki kemampuan CRUD sesuai authorization.
+
+## FR-04: Mosque News
+
+Sistem menyediakan:
+- Daftar berita.
+- Detail berita.
+- Judul.
+- Isi berita.
+- Gambar.
+- Kategori.
+- Tanggal publikasi.
+- Status publikasi.
+
+Admin dapat mengelola berita sesuai permission.
+
+## FR-05: Admin Management
+
+Sistem menyediakan:
+- Authentication.
+- Dashboard admin.
+- Pengelolaan agenda.
+- Pengelolaan berita.
+- Pengelolaan data lainnya.
+- Validation.
+- Error handling.
+- Role-based access control jika diperlukan.
+
+Pastikan semua akses administratif dilindungi server-side authorization.
+
+---
+
+# 6. NEW FEATURE — MOSQUE CASH MANAGEMENT
+
+Fitur ini merupakan salah satu pengembangan utama produk.
+
+Status: NOT IMPLEMENTED.
+
+Nama fitur:
+Sistem Informasi Kas Masjid Al-Falah.
+
+Product Goal:
+
+Menyediakan sistem pencatatan keuangan dan informasi transparansi saldo kas masjid yang dapat dikelola pengurus serta menampilkan informasi yang telah disetujui untuk publikasi.
+
+## 6.1 Public Cash Dashboard
+
+Pengunjung dapat melihat:
+
+1. Saldo kas terkini.
+2. Total pemasukan.
+3. Total pengeluaran.
+4. Ringkasan keuangan.
+5. Riwayat transaksi yang dipublikasikan.
+6. Grafik pemasukan dan pengeluaran.
+7. Filter periode.
+8. Tanggal pembaruan informasi.
+
+UI harus mudah dipahami oleh masyarakat umum.
+
+## 6.2 Admin Cash Dashboard
+
+Admin yang memiliki permission keuangan dapat:
+
+1. Melihat ringkasan keuangan.
+2. Mencatat pemasukan.
+3. Mencatat pengeluaran.
+4. Mengelola kategori transaksi.
+5. Melihat riwayat transaksi.
+6. Mengoreksi transaksi.
+7. Membatalkan transaksi dengan alasan yang tercatat.
+8. Melihat laporan keuangan.
+9. Mengunduh laporan.
+
+## 6.3 Transaction Data Requirements
+
+Setiap transaksi minimal memiliki:
+
+- Transaction ID.
+- Transaction Type.
+- Amount.
+- Transaction Date.
+- Category.
+- Description.
+- Recorded By.
+- Created At.
+- Updated At.
+- Publication Status.
+
+Pertimbangkan bukti transaksi berupa dokumen atau gambar jika diperlukan.
+
+## 6.4 Business Rules
+
+BR-CASH-001:
+
+Saldo akhir = Saldo awal + Total pemasukan - Total pengeluaran.
+
+BR-CASH-002:
+
+Nominal transaksi harus lebih besar dari nol.
+
+BR-CASH-003:
+
+Transaksi harus memiliki jenis dan kategori yang valid.
+
+BR-CASH-004:
+
+Hanya pengguna dengan permission keuangan yang dapat mengelola transaksi.
+
+BR-CASH-005:
+
+Setiap koreksi atau pembatalan transaksi harus dapat ditelusuri melalui audit trail.
+
+BR-CASH-006:
+
+Data internal keuangan tidak otomatis dipublikasikan kepada pengunjung.
+
+BR-CASH-007:
+
+Saldo publik harus konsisten dengan transaksi yang telah disetujui untuk ditampilkan sesuai kebijakan publikasi.
+
+BR-CASH-008:
+
+Operasi keuangan harus menjaga konsistensi database dan mencegah perubahan saldo yang tidak valid.
+
+## 6.5 Cash Management User Stories
+
+Buat user stories menggunakan format:
+
+As a [user],
+I want [capability],
+So that [benefit].
+
+Contoh:
+
+US-CASH-001:
+
+As a mosque visitor,
+I want to see the latest mosque cash balance,
+So that I can understand the mosque's publicly reported financial condition.
+
+US-CASH-002:
+
+As a financial administrator,
+I want to record mosque income,
+So that every incoming fund is documented.
+
+US-CASH-003:
+
+As a financial administrator,
+I want to record mosque expenses,
+So that mosque expenditures can be tracked.
+
+US-CASH-004:
+
+As a financial administrator,
+I want to generate financial reports,
+So that I can review financial activities periodically.
+
+## 6.6 Cash Management Acceptance Criteria
+
+Buat acceptance criteria untuk setiap user story.
+
+Gunakan format Given-When-Then.
+
+Contoh:
+
+Given:
+Admin sudah login dan memiliki permission keuangan.
+
+When:
+Admin menyimpan transaksi pemasukan dengan data valid.
+
+Then:
+Sistem menyimpan transaksi dan memperbarui perhitungan saldo secara konsisten.
+
+---
+
+# 7. NON-FUNCTIONAL REQUIREMENTS
+
+Susun non-functional requirements berdasarkan ISO/IEC 25010.
+
+Minimal meliputi:
+
+### Performance
+- Optimasi loading website.
+- Efisiensi API.
+- Optimasi query database.
+- Caching jika diperlukan.
+
+### Security
+- Authentication.
+- Authorization.
+- Secure API.
+- Input validation.
+- CSRF protection.
+- CORS configuration.
+- Supabase RLS.
+- Secure environment variables.
+
+### Reliability
+- Error handling.
+- API fallback.
+- Database consistency.
+- Backup strategy.
+
+### Usability
+- UI mudah dipahami.
+- Navigasi jelas.
+- Responsive.
+- Accessibility.
+
+### Maintainability
+- Modular architecture.
+- Reusable components.
+- Consistent coding standards.
+- Technical documentation.
+
+### Scalability
+- Kemampuan mengakomodasi peningkatan pengunjung.
+- Efisiensi penyimpanan.
+- Kemampuan pengembangan fitur berikutnya.
+
+Setiap requirement memiliki ID, description, priority, dan acceptance criteria.
+
+---
+
+# 8. USER FLOW & SYSTEM FLOW
+
+Buat diagram Mermaid untuk:
+
+1. Public visitor navigation.
+2. Admin login.
+3. Admin CRUD agenda.
+4. Admin CRUD berita.
+5. Prayer schedule retrieval.
+6. Public cash information flow.
+7. Financial administrator transaction flow.
+8. Financial reporting flow.
+
+Pisahkan current flow dan proposed flow.
+
+Jangan membuat diagram seolah-olah fitur yang belum tersedia sudah berjalan.
+
+---
+
+# 9. UI/UX REQUIREMENTS
+
+Tentukan prinsip desain produk:
+
+- Modern.
+- Clean.
+- Responsive.
+- Accessible.
+- Consistent.
+- User-friendly.
+- Mobile-first.
+
+Dokumentasikan kebutuhan tampilan:
+
+### Public Interface
+- Homepage.
+- Mosque Profile.
+- Prayer Schedule.
+- Agenda.
+- News.
+- Cash Information.
+
+### Admin Interface
+- Admin Dashboard.
+- Agenda Management.
+- News Management.
+- Cash Management.
+- Financial Reports.
+
+Untuk fitur kas, jelaskan struktur layout, informasi utama, komponen visual, interaksi, loading state, empty state, dan error state.
+
+Jangan mengimplementasikan UI pada tahap pembuatan PRD.
+
+---
+
+# 10. PRODUCT PRIORITIZATION
+
+Gunakan metode MoSCoW.
+
+Kelompokkan kebutuhan menjadi:
+
+- Must Have.
+- Should Have.
+- Could Have.
+- Won't Have (Current Release).
+
+Buat prioritas berdasarkan:
+- Business Value.
+- User Impact.
+- Technical Complexity.
+- Dependencies.
+- Security Risk.
+
+Jangan menentukan prioritas secara sembarangan. Berikan alasan untuk setiap keputusan.
+
+---
+
+# 11. ACCEPTANCE & SUCCESS CRITERIA
+
+Setiap fitur wajib mempunyai acceptance criteria yang bisa diuji.
+
+Buat product-level success criteria untuk:
+
+- Informasi publik.
+- Jadwal salat.
+- Agenda.
+- Berita.
+- Admin management.
+- Cash management.
+
+Pisahkan:
+- Acceptance Criteria.
+- Quality Criteria.
+- Product Success Metrics.
+
+---
+
+# 12. RISKS & DEPENDENCIES
+
+Identifikasi risiko:
+
+- Ketergantungan API jadwal salat.
+- Database security.
+- Unauthorized admin access.
+- Data inconsistency.
+- Kesalahan pencatatan transaksi.
+- Kesalahan publikasi informasi keuangan.
+- Performance.
+- Deployment.
+- Maintenance.
+
+Buat risk register:
+
+| ID | Risk | Probability | Impact | Mitigation | Priority |
+|---|---|---|---|---|---|
+
+Identifikasi pula dependencies antarf fitur.
+
+---
+
+# 13. DEVELOPMENT ROADMAP
+
+Buat roadmap berdasarkan kondisi aktual repository.
+
+Minimal:
+
+Phase 1 — Existing Implementation Assessment.
+
+Phase 2 — Existing Feature Completion.
+
+Phase 3 — Admin Management & Security Improvement.
+
+Phase 4 — Mosque Cash Management.
+
+Phase 5 — Integration & Quality Assurance.
+
+Phase 6 — Production Readiness.
+
+Untuk setiap phase, tentukan:
+- Objectives.
+- Deliverables.
+- Dependencies.
+- Acceptance Criteria.
+- Priority.
+- Definition of Done.
+
+Jangan menjadwalkan ulang pekerjaan yang sudah selesai tanpa alasan teknis.
+
+---
+
+# 14. DOCUMENT OUTPUT
+
+Buat file utama:
+
+`prd.md`
+
+Lokasi:
+Root directory proyek.
+
+Jika file tersebut sudah ada:
+- Baca dan analisis terlebih dahulu.
+- Jangan langsung menimpanya.
+- Pertahankan informasi valid.
+- Perbarui bagian yang perlu disesuaikan.
+- Hindari duplikasi.
+
+Struktur PRD:
+
+1. Document Control.
+2. Executive Summary.
+3. Product Overview.
+4. Product Vision.
+5. Problem Statement.
+6. Product Objectives.
+7. Stakeholder Analysis.
+8. User Personas.
+9. Product Scope.
+10. Out of Scope.
+11. Current State Assessment.
+12. Functional Requirements.
+13. Non-Functional Requirements.
+14. User Stories.
+15. Business Rules.
+16. User Flows.
+17. UI/UX Requirements.
+18. Database & API Requirements.
+19. Security Requirements.
+20. Acceptance Criteria.
+21. Product Prioritization.
+22. Risks & Dependencies.
+23. Product Roadmap.
+24. Success Metrics.
+25. Open Questions.
+26. Glossary.
+
+Tambahkan:
+- Document Version.
+- Document Status.
+- Last Updated.
+- Author/Owner menggunakan placeholder jika belum diketahui.
+- Revision History.
+
+---
+
+# 15. STRICT EXECUTION RULES
+
+1. Audit source code sebelum menyusun PRD.
+2. Jangan mengubah source code.
+3. Jangan mengubah database.
+4. Jangan mengimplementasikan fitur baru.
+5. Jangan membuat asumsi sebagai fakta.
+6. Jangan mengarang API endpoint.
+7. Jangan mengarang database schema.
+8. Jangan mengarang business logic aktual.
+9. Jangan memasukkan credential.
+10. Pisahkan kebutuhan aktual dan proposed requirements.
+11. Berikan ID unik pada setiap requirement.
+12. Pastikan requirement dapat diuji.
+13. Pastikan semua requirement konsisten.
+14. Dokumentasikan informasi yang belum diketahui sebagai Open Questions.
+
+PRD harus menjadi dokumen acuan produk, bukan dokumentasi implementasi teknis yang terlalu mendalam.
+
+Detail implementasi teknis seperti struktur folder, class, dan fungsi cukup direferensikan jika relevan. Detail tersebut sebaiknya berada dalam Technical Documentation.
+
+---
+
+# 16. FINAL REPORT
+
+Setelah `prd.md` selesai, berikan laporan:
+
+1. Ringkasan product discovery.
+2. Kondisi produk saat ini.
+3. Fitur yang sudah tersedia.
+4. Fitur yang masih parsial.
+5. Fitur yang belum tersedia.
+6. Daftar requirement yang disusun.
+7. Rekomendasi prioritas.
+8. Risiko utama.
+9. Pertanyaan yang membutuhkan keputusan stakeholder.
+10. Lokasi file PRD.
+
+## DEFINITION OF DONE
+
+PRD dianggap selesai apabila:
+
+- Mencerminkan kondisi produk aktual.
+- Memiliki product vision dan objectives.
+- Memiliki functional requirements.
+- Memiliki non-functional requirements.
+- Memiliki user personas dan user stories.
+- Memiliki business rules.
+- Memiliki acceptance criteria.
+- Memiliki prioritas fitur.
+- Memiliki risiko dan dependencies.
+- Memiliki roadmap pengembangan.
+- Memisahkan implemented dan proposed features.
+- Memiliki dokumentasi fitur kas masjid secara komprehensif.
+- Tidak terdapat klaim implementasi yang tidak terbukti.
+
+**Mulai dengan repository discovery dan product analysis, kemudian susun `prd.md` secara lengkap.**
+
+Prioritas utama:
+
+PRODUCT ACCURACY > REQUIREMENT CLARITY > BUSINESS VALUE > DOCUMENT PRESENTATION.
