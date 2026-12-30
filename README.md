@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # masjid-alfalah-web
 
 Website profil & sistem informasi Masjid Al-Falah Baluwarti.
@@ -237,7 +236,10 @@ Tidak ada kode yang dipakai ulang dari Tugas 1.
 
 ---
 
-## 5. Diagram Arsitektur
+## 5. Video Demo
+https://drive.google.com/file/d/1fnR4qtqkriOSvVhOIT7Hv7JOm0co3P9P/view?usp=sharing
+
+## 6. Diagram Arsitektur
 ```text
 [Browser / Jamaah & Pengurus]
         │
@@ -261,4 +263,6 @@ Tidak ada kode yang dipakai ulang dari Tugas 1.
 │ [PostgreSQL / │    │ [Cloudinary / S3 / R2 /  │
 │    SQLite]    │    │   Supabase Storage]      │
 └───────────────┘    └──────────────────────────┘
->>>>>>> ed04874da4d46cd2c6cc816aa7de42536d105294
+>>>>>>> ed04874da4d46cd2c6cc816aa7de42536d105294'''
+
+
